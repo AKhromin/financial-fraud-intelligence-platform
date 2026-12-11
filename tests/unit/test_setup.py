@@ -1,0 +1,28 @@
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+
+def test_env_is_private_and_setup_is_repeatable(tmp_path: Path) -> None:
+    command = [sys.executable, str(Path("scripts/create_env.py").resolve())]
+    subprocess.run(command, cwd=tmp_path, check=True)
+    env = tmp_path / ".env"
+    first = env.read_text()
+    fields = dict(line.split("=", 1) for line in first.splitlines())
+    assert set(fields) == {"FFIP_DB_PASSWORD", "POSTGRES_PASSWORD"}
+    assert fields["FFIP_DB_PASSWORD"] != fields["POSTGRES_PASSWORD"]
+    assert all(len(value) == 64 for value in fields.values())
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+
+    subprocess.run(command, cwd=tmp_path, check=True)
+    assert env.read_text() == first
+
+
+def test_installed_package_imports_without_source_path(tmp_path: Path) -> None:
+    # pytest also puts src on sys.path. A clean interpreter checks the installation itself.
+    subprocess.run(
+        [sys.executable, "-I", "-c", "import fraud_platform.demo"],
+        cwd=tmp_path,
+        check=True,
+    )

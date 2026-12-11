@@ -1,0 +1,28 @@
+name: FFIP checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: ffip-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build images, migrate PostgreSQL, run the demo and all checks
+        run: make verify
+      - name: Check down and up migrations on this disposable database
+        run: |
+          docker compose run --rm worker alembic downgrade base
+          docker compose run --rm worker alembic upgrade head
+          docker compose run --rm worker alembic current --check-heads
+          docker compose run --rm checks pytest -p no:cacheprovider -m integration
+      - name: Remove only the CI project and its temporary volume
+        if: always()
+        run: docker compose down --volumes --remove-orphans

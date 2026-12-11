@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM python:3.12-slim-bookworm AS python
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+FROM python AS build
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY src/ src/
+RUN uv sync --locked --no-dev --no-editable
+COPY alembic.ini ./
+COPY migrations/ migrations/
+
+# Dev tools live only in the checks image. Both stages use the same lock.
+FROM build AS checks
+RUN uv sync --locked --no-editable
+COPY tests/ tests/
+COPY scripts/ scripts/
+ENV RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy
+USER 10001:10001
+CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest -p no:cacheprovider"]
+
+FROM python AS worker
+COPY --from=build /app/.venv/ .venv/
+COPY --from=build /app/migrations/ migrations/
+COPY --from=build /app/alembic.ini ./
+USER 10001:10001
+CMD ["python", "-m", "fraud_platform.demo"]

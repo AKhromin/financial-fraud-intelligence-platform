@@ -1,0 +1,16 @@
+# Allow only files needed for the two build targets.
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!src/
+!src/**
+!migrations/
+!migrations/**
+!tests/
+!tests/**
+!scripts/
+!scripts/**
+**/__pycache__/
+**/*.py[cod]
+**/.env*

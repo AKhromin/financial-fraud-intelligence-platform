@@ -1,0 +1,44 @@
+[project]
+name = "fraud-platform"
+version = "0.1.0"
+description = "FFIP research platform for synthetic financial transactions"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.19,<2",
+    "psycopg[binary]>=3.3,<4",
+    "sqlalchemy>=2.0,<2.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.3,<3",
+    "pytest>=9,<10",
+    "ruff>=0.16,<0.17",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Rebuild the installed wheel when Python source changes.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config"
+markers = ["integration: requires an explicitly selected, migrated FFIP PostgreSQL database"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".uv-cache"]
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "migrations", "scripts", "tests"]

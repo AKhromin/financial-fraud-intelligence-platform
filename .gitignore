@@ -1,0 +1,39 @@
+# Credentials and private project notes
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+docs/original-specification.txt
+
+# Local Python and test artefacts
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# Keep research data, dumps and trained artefacts out of the repository.
+data/
+*.csv
+*.csv.gz
+*.parquet
+*.dump
+*.sql.gz
+*.zip
+*.pkl
+*.joblib
+artifacts/
+mlruns/
+
+# Workstation files
+.DS_Store
+.idea/
+.vscode/
