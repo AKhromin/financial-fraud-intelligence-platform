@@ -7,7 +7,8 @@ from decimal import Decimal
 import psycopg
 import pytest
 
-from fraud_platform.demo import connect, history_before, load_sample
+from fraud_platform.database import connect
+from fraud_platform.demo import history_before, load_sample
 
 pytestmark = pytest.mark.integration
 

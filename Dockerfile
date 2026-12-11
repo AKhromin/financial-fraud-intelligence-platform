@@ -23,7 +23,7 @@ COPY tests/ tests/
 COPY scripts/ scripts/
 ENV RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy
 USER 10001:10001
-CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest -p no:cacheprovider"]
+CMD ["sh", "-c", "alembic upgrade head && alembic current --check-heads && ruff check . && ruff format --check . && mypy && pytest -p no:cacheprovider"]
 
 FROM python AS worker
 COPY --from=build /app/.venv/ .venv/

@@ -2,9 +2,7 @@
 
 from decimal import Decimal
 
-import psycopg
-
-from fraud_platform.config import database_url
+from fraud_platform.database import Connection, connect
 
 # Deliberately tiny, invented payments in simulated units. These are not PaySim rows.
 SAMPLE = (
@@ -16,15 +14,7 @@ SAMPLE = (
 )
 
 
-def connect() -> psycopg.Connection[tuple[object, ...]]:
-    url = database_url()
-    return psycopg.connect(
-        **url.translate_connect_args(username="user", database="dbname"),
-        connect_timeout=str(url.query["connect_timeout"]),
-    )
-
-
-def load_sample(connection: psycopg.Connection[tuple[object, ...]]) -> None:
+def load_sample(connection: Connection) -> None:
     """Keep each run private to the connection's current transaction."""
     with connection.cursor() as cursor:
         cursor.execute(
@@ -43,9 +33,7 @@ def load_sample(connection: psycopg.Connection[tuple[object, ...]]) -> None:
                 stream.write_row(payment)
 
 
-def history_before(
-    connection: psycopg.Connection[tuple[object, ...]], step: int
-) -> tuple[int, Decimal]:
+def history_before(connection: Connection, step: int) -> tuple[int, Decimal]:
     """Exclude the entire current step because within-hour ordering is unknown."""
     row = connection.execute(
         """

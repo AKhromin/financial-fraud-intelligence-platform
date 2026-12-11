@@ -2,52 +2,77 @@ name: ffip
 
 x-job: &job
   profiles: ["jobs"]
-  depends_on:
-    postgres:
-      condition: service_healthy
   environment: &connection
     FFIP_DB_HOST: postgres
     FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
   networks: [private]
 
+x-postgres: &database
+  image: postgres:17-bookworm
+  environment:
+    POSTGRES_DB: ffip
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials with make env}
+    FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
+  networks: [private]
+  healthcheck:
+    # TCP only comes up after the image has finished its init scripts.
+    test:
+      - CMD-SHELL
+      - >-
+        PGPASSWORD="$$FFIP_DB_PASSWORD"
+        psql -h 127.0.0.1 -U ffip_owner -d ffip -XAtqc 'SELECT 1' >/dev/null
+    interval: 3s
+    timeout: 5s
+    retries: 20
+    start_period: 10s
+  shm_size: 128mb
+  mem_limit: 1g
+
 services:
   postgres:
-    image: postgres:17-bookworm
-    environment:
-      POSTGRES_DB: ffip
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials with make env}
-      FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
+    <<: *database
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/bootstrap.sql:/docker-entrypoint-initdb.d/01-ffip.sql:ro
-    networks: [private]
-    healthcheck:
-      # TCP only comes up after the image has finished its init scripts.
-      test:
-        - CMD-SHELL
-        - >-
-          PGPASSWORD="$$FFIP_DB_PASSWORD"
-          psql -h 127.0.0.1 -U ffip_owner -d ffip -XAtqc 'SELECT 1' >/dev/null
-      interval: 3s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
-    shm_size: 128mb
-    mem_limit: 1g
+      - &bootstrap ./docker/bootstrap.sql:/docker-entrypoint-initdb.d/01-ffip.sql:ro
+
+  testdb:
+    <<: *database
+    profiles: ["jobs"]
+    volumes: [*bootstrap]
+    tmpfs:
+      - /var/lib/postgresql/data
 
   worker:
     <<: *job
+    image: &worker_image ${COMPOSE_PROJECT_NAME:-ffip}-worker:local
     build:
       context: .
       target: worker
+    depends_on: &ready
+      postgres:
+        condition: service_healthy
+
+  ingestion:
+    <<: *job
+    image: *worker_image
+    pull_policy: never
+    depends_on: *ready
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+    entrypoint: ["python", "-m", "fraud_platform.ingestion", "load"]
+    command: []
 
   checks:
     <<: *job
     build:
       context: .
       target: checks
+    depends_on:
+      testdb:
+        condition: service_healthy
     environment:
       <<: *connection
+      FFIP_DB_HOST: testdb
       FFIP_INTEGRATION: "1"
 
 networks:
