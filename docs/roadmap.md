@@ -1,48 +1,31 @@
 # FFIP progress tracker
 
-**Current work package · WP1 infrastructure**  
+**Current work package · WP2 database and ingestion**
 Last local review · 11 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
 
 ## WP1 · Infrastructure
 
-- [ ] Initialise the local Git repository and review the first commit. Public GitHub publication remains a separate decision.
+- [x] Initialise Git and publish the first infrastructure commit on GitHub.
 - [x] Set up Python 3.12, the installable package and a checked `uv.lock`.
 - [x] Write the multi-stage Dockerfile for the worker and checks.
 - [x] Configure PostgreSQL 17, private networking, local credentials, role setup, a health check and persistent storage.
 - [x] Configure Alembic and the reversible six-schema migration.
 - [x] Add pytest, Ruff, mypy and a GitHub Actions workflow.
 
-**Acceptance pending.** Run `make start` from the project directory with Docker Desktop running. It should initialise Git, build both images, connect using `ffip_owner`, reach `0001_namespaces` and pass all tests. Repeat `make verify` to exercise the existing volume. The [walkthrough](infrastructure.md) explains each step.
-
-| Check | Evidence so far |
-| --- | --- |
-| Python environment | The lock check, package build, installed dependency check, Ruff and strict mypy passed on Apple Silicon. |
-| Tests | 15 unit tests passed, including an isolated import of the installed wheel. The three live integration tests require Compose. |
-| Migration | An embedded PostgreSQL 17.5 instance applied the rendered upgrade, refused a downgrade with a non-empty schema, then completed an empty downgrade and re-upgrade. |
-| Example | The embedded engine reproduced the 52.50 cutoff result. Its bulk input used an in-memory file. The psycopg client stream still needs the live run. |
-| Containers | Compose configuration passed validation. The local development session could not access Docker's socket. Image builds and container startup are unverified. |
-| Version control | The development session could write source files but could not create `.git`. No remote or GitHub Actions run exists for this setup. |
-
-**What this establishes.** The project defines repeatable database setup, schema boundaries, transactional SQL and a testable rule for excluding future information. It provides no evidence yet about full-dataset throughput, detection quality or production readiness.
-
-Suggested first commit after reviewing `git status --short` and confirming that secrets and personal notes are excluded.
-
-```text
-chore: bootstrap FFIP with PostgreSQL, Alembic and automated checks
-```
+**WP1 verified in GitHub Actions.** The initial infrastructure commit `ae229e2` passed the Compose workflow on GitHub. See the [walkthrough](infrastructure.md) for the local setup and checks.
 
 ## WP2 · Database and ingestion
 
-Start once WP1 passes. Use a chronological development subset before a full import.
+- [x] Record PaySim's source, checksum, data dictionary and validation rules.
+- [x] Design the accounts, transactions, labels, staging and audit tables and their relationships.
+- [x] Add versioned migrations with keys, checks and candidate indexes.
+- [x] Stream validated rows with `COPY` and quarantine invalid records with reasons and run IDs.
+- [x] Reconcile counts, confirm referential integrity and test repeat imports and failure recovery.
+- [x] Load the full validated dataset and report actual counts, rejected rows and resource use.
 
-- [ ] Record PaySim's source, checksum, data dictionary and validation rules.
-- [ ] Design the accounts, transactions, labels, staging and audit tables and their relationships.
-- [ ] Add versioned migrations with keys, checks and candidate indexes.
-- [ ] Stream validated rows with `COPY` and quarantine invalid records with reasons and run IDs.
-- [ ] Reconcile counts, confirm referential integrity and test repeat imports and failure recovery.
-- [ ] Load the full validated dataset and report actual counts, rejected rows and resource use.
+See the [import guide](database.md) and [validation record](wp2-validation.md). An embedded PostgreSQL 17.5 run loaded 6,362,620 payments and 9,073,900 accounts with zero rejections. The persistent Docker volume still needs a local `make wp2` run. The sample and full import use the same file checksum and source row numbers.
 
 ## WP3 · SQL and analytics
 

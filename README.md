@@ -1,10 +1,60 @@
 # Financial Fraud Intelligence Platform
 
-FFIP is a research project for studying fraud detection on synthetic mobile-money transactions. The first milestone sets up PostgreSQL and demonstrates a rule that will matter throughout the project. At simulation step 3, a prediction may use steps 1 and 2. It must exclude **every** payment in step 3, even if an earlier row in the file has the same step.
+FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. The next milestone builds historical SQL features.
 
-**Current stage · WP1 infrastructure.** The project includes a database setup, a versioned migration, a temporary payment example and automated checks. Persistent financial tables, PaySim ingestion, model training, scoring and a dashboard are future milestones. See the [progress tracker](docs/roadmap.md).
+**WP2 · Database and ingestion** — [Import guide and schema](docs/database.md) · [Infrastructure walkthrough](docs/infrastructure.md) · [Progress tracker](docs/roadmap.md)
 
-## Start locally
+## Working with uv
+
+[uv](https://docs.astral.sh/uv/guides/projects/) manages Python versions, project dependencies and virtual environments. On a Mac, Terminal is the app you open, zsh or Bash is the shell that interprets your commands, and `uv` is a program you run in that shell.
+
+For example, `uv run --locked --no-editable python -m fraud_platform.ingestion inspect --limit 10000` selects the project environment and runs the same validation code used by the importer. You can use it without activating a virtual environment or starting PostgreSQL.
+
+Install uv once if needed with `brew install uv` on macOS. From the project directory, try these commands.
+
+```sh
+uv --version
+uv python install 3.12
+uv sync --locked --no-editable
+uv run --no-sync python --version
+uv tree --locked
+uv run --no-sync pytest -m "not integration"
+```
+
+| File or option | How FFIP uses it |
+| --- | --- |
+| `.python-version` | Selects Python 3.12 for this directory. |
+| `pyproject.toml` | Declares the package, dependency ranges, development tools and quality checks. |
+| `uv.lock` | Records resolved versions and package hashes. Commit it alongside dependency changes. |
+| `.venv/` | Holds the local Python environment. Git ignores it. |
+| `--locked` | Fails if project metadata would require a lockfile update. |
+| `--no-editable` | Installs a built wheel, matching the Docker worker. |
+| `--no-sync` | Uses the prepared environment. Run `make check` after changes to rebuild and test. |
+
+To add a dependency deliberately, use `uv add package-name` or `uv add --dev tool-name`. Review the changes to both project files and rerun the checks. Docker uses the same lockfile.
+
+## Import PaySim
+
+Put the unmodified `PS_20174392719_1491204439457_log.csv` from [PaySim](https://www.kaggle.com/datasets/ealaxi/paysim1) in `data/raw/`. With uv installed and Docker Desktop running, run the following command from the project root. Allow space for the database, indexes, write-ahead log and temporary files.
+
+```sh
+make wp2
+```
+
+The workflow validates the full CSV, verifies the project, imports the first simulation hour twice, then loads the remaining rows and checks the database against the [reference totals](docs/wp2-validation.md). The repeated hour should insert **zero** new transactions. If you have a ZIP, run `make download INPUT="$HOME/Downloads/paysim1.zip"` first.
+
+| Command | What you can check |
+| --- | --- |
+| `make download` | Prepare the original CSV and save its SHA-256 manifest. |
+| `make inspect` | Validate the full CSV without a database and print a JSON quality report. |
+| `make ingest-sample` | Import all 2,708 payments from the first simulation hour. |
+| `make ingest` | Load the complete release and verify the expected totals before commit. |
+| `make report` | Compare staging, transaction and label counts and inspect rejections. |
+| `make check-data` | Fail if the full database disagrees with the source profile. |
+
+A full-size embedded PostgreSQL test loaded **6,362,620 transactions** and **9,073,900 accounts** with **zero rejected rows**. The [validation record](docs/wp2-validation.md) includes the CSV checksum, fraud and simulator flag counts, storage and timings. Run `make wp2` to populate your persistent Docker database.
+
+## Start without downloading PaySim
 
 Use a terminal in this directory with Git, Make, Python 3.10+ for the credential helper, and Docker Desktop running with Compose v2. The containers run Python 3.12. The first build needs internet access for images and packages. Apple Silicon runs the native ARM64 images.
 
@@ -14,7 +64,7 @@ make start
 
 This initialises a local Git repository on `main` if needed. It generates two local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
 
-A successful run shows `0001_namespaces (head)`, the following result and a passing test suite with no skipped integration tests.
+A successful run shows `0002_paysim (head)`, the following result and a passing test suite with no skipped integration tests.
 
 ```text
 Loaded 5 temporary rows. Before step 3: 2 transactions, 52.50 units.
@@ -45,13 +95,15 @@ flowchart TD
     DB -->|Login succeeds| Migrate
     Migrate --> Demo["Python COPY example"]
     Demo --> Tests["Quality and integration checks"]
+    Tests --> Temp["Disposable PostgreSQL test service"]
+    CSV["Read-only PaySim CSV"] --> Ingest["Ingestion job"]
+    Ingest -->|Validated batches| DB
     Demo -->|Temporary rows| DB
-    Tests -->|Check role and schemas| DB
 ```
 
-Only PostgreSQL stays up. Compose connects the short-lived Python jobs to `postgres:5432` on an internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
+The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
 
-| Schema | Intended contents |
+| Schema | Purpose |
 | --- | --- |
 | `staging` | Raw input, rejected records and post-transaction fields |
 | `core` | Accounts and facts available before a transaction completes |
@@ -62,12 +114,12 @@ Only PostgreSQL stays up. Compose connects the short-lived Python jobs to `postg
 
 ## Data and scope
 
-The demonstration uses five invented payments in simulated units. No dataset download is required. WP2 will start with a chronological subset of PaySim and record the source and checksum before scaling up. Full-dataset throughput remains unmeasured.
+The five-row startup example uses invented amounts in simulated units. The separate PaySim importer processes the original file in source order. A row number identifies a record in that file. It does not establish which payments were observable within an hour. At step 3, only transactions from steps 1 and 2 count as history.
 
 PaySim is synthetic. Its fraud mechanisms are limited, steps only identify hours and the dataset lacks reliable identity, device, location and IP data. Account connections cannot establish common ownership. Scores on this simulator cannot establish effectiveness on real banking data. This project is for research and demonstration only. Do not use it to block payments or make decisions about people.
 
 ## Development
 
-Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. The local `make verify` command never downgrades your database.
+Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. The local `make verify` command never downgrades your database.
 
 Keep `.env`, database dumps, raw and processed datasets, and local notes out of commits. The migration login can change schemas. A future scoring service will require a separate login with restricted access. Keep this setup local.

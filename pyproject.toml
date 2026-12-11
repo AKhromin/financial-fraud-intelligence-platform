@@ -22,7 +22,7 @@ build-backend = "uv_build"
 
 [tool.uv]
 # Rebuild the installed wheel when Python source changes.
-cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }, { file = "src/**/*.sql" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
