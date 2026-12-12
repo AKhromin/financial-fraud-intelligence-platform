@@ -1,0 +1,222 @@
+"""FastAPI entry point. The local service never uses the migration owner's login."""
+
+import json
+import logging
+import os
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from time import perf_counter
+from typing import Annotated, Any
+
+from fastapi import FastAPI, Query, Request, Response
+from fastapi import Path as PathParam
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
+
+from fraud_platform.api import repository, service
+from fraud_platform.api.schemas import Context, Page, Payment, ReplayKey, Review, Score, Status
+from fraud_platform.api.scoring import DEFAULT_VERSION, Model, ModelError
+from fraud_platform.config import database_url
+
+logger = logging.getLogger("uvicorn.error")
+type ItemID = Annotated[int, PathParam(ge=1, le=2**63 - 1)]
+type Limit = Annotated[int, Query(ge=1, le=100)]
+type Cursor = Annotated[int, Query(ge=0, le=2**63 - 1)]
+
+
+def pool() -> Engine:
+    return create_engine(
+        database_url(api=True),
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+        pool_timeout=5,
+        connect_args={"options": "-c statement_timeout=10000 -c lock_timeout=5000"},
+        hide_parameters=True,
+    )
+
+
+def error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
+
+
+def create_app(engine: Engine | None = None, model: Model | None = None) -> FastAPI:
+    owned = engine is None
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        nonlocal model, engine
+        if engine is None:
+            try:
+                engine = pool()
+            except ValueError:
+                logger.error('{"event":"database_configuration_invalid"}')
+        if model is None:
+            try:
+                model = Model.load(
+                    Path(os.getenv("FFIP_MODEL_DIR", "artifacts/wp5/model")),
+                    os.getenv("FFIP_MODEL_VERSION", DEFAULT_VERSION),
+                )
+            except Exception as exc:
+                logger.error(json.dumps({"event": "model_load_failed", "type": type(exc).__name__}))
+        try:
+            yield
+        finally:
+            if owned and engine is not None:
+                engine.dispose()
+                engine = None
+
+    app = FastAPI(
+        title="FFIP research API",
+        version="1.0",
+        description="Synthetic payments only. Alerts require human review.",
+        lifespan=lifespan,
+    )
+
+    def database() -> Engine:
+        if engine is None:
+            raise SQLAlchemyError("Missing database configuration")
+        return engine
+
+    def current() -> Model:
+        if model is None:
+            raise ModelError("No verified model loaded")
+        return model
+
+    @app.middleware("http")
+    async def log_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        start = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            logger.error(json.dumps({"event": "request_failed", "type": type(exc).__name__}))
+            response = error(500, "internal_error", "Request failed")
+        logger.info(
+            json.dumps(
+                {
+                    "event": "request",
+                    "method": request.method,
+                    "route": getattr(request.scope.get("route"), "path", None),
+                    "status": response.status_code,
+                    "duration_ms": round((perf_counter() - start) * 1000, 3),
+                }
+            )
+        )
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # Do not echo request values, unknown fields' contents or credentials.
+        fields = [str(e["loc"][-1]) for e in exc.errors() if e["loc"]]
+        return error(422, "invalid_request", "Invalid request fields: " + ", ".join(fields[:8]))
+
+    @app.exception_handler(HTTPException)
+    async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+        return error(exc.status_code, "http_error", str(exc.detail))
+
+    @app.exception_handler(repository.Missing)
+    async def missing(_: Request, exc: repository.Missing) -> JSONResponse:
+        return error(404, "not_found", str(exc))
+
+    @app.exception_handler(repository.Conflict)
+    async def conflict(_: Request, exc: repository.Conflict) -> JSONResponse:
+        return error(409, "conflict", str(exc))
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+        logger.error(json.dumps({"event": "database_failure", "type": type(exc).__name__}))
+        return error(503, "database_unavailable", "Database operation failed")
+
+    @app.exception_handler(ModelError)
+    async def model_error(_: Request, exc: ModelError) -> JSONResponse:
+        return error(503, "model_unavailable", str(exc))
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/ready")
+    def ready() -> dict[str, str]:
+        version = current().version
+        with database().connect() as db:
+            db.execute(text("SELECT * FROM analytics.online_features(0)"))
+            db.execute(text("SELECT * FROM core.replay_payment(0, 0)"))
+            db.execute(text("SELECT prediction_id FROM ml.predictions LIMIT 0"))
+            try:
+                repository.rules(db)
+            except ValueError as exc:
+                raise ModelError("Rule configuration unavailable") from exc
+        return {"status": "ready", "model_version": version}
+
+    @app.get("/api/v1/models/current")
+    def policy() -> dict[str, Any]:
+        return {**current().metadata, "purpose": "local research only"}
+
+    def submit(request: Payment | ReplayKey) -> Score:
+        candidate = current()
+        with database().begin() as db:
+            return service.score(db, candidate, request)
+
+    @app.post("/api/v1/transactions")
+    def score(payment: Payment) -> Score:
+        """Score a new payment. Reusing its external ID requires identical facts."""
+        return submit(payment)
+
+    @app.post("/api/v1/replay")
+    def replay(key: ReplayKey) -> Score:
+        """Resolve one imported payment by exact step and source row."""
+        return submit(key)
+
+    @app.get("/api/v1/transactions")
+    def transactions(
+        after: Cursor = 0,
+        limit: Limit = 50,
+        context: Context | None = None,
+        step: Annotated[int | None, Query(ge=0, le=2_147_483_647)] = None,
+    ) -> Page:
+        """One row per prediction, ordered by prediction ID."""
+        with database().connect() as db:
+            return repository.page(
+                db, alerts=False, after=after, limit=limit, context=context, step=step
+            )
+
+    @app.get("/api/v1/transactions/{transaction_id}")
+    def transaction(transaction_id: ItemID) -> dict[str, Any]:
+        """Return the payment and its most recent prediction."""
+        with database().connect() as db:
+            return repository.detail(db, transaction_id, alert=False)
+
+    @app.get("/api/v1/alerts")
+    def alerts(
+        after: Cursor = 0,
+        limit: Limit = 50,
+        context: Context | None = None,
+        status: Status | None = None,
+    ) -> Page:
+        with database().connect() as db:
+            return repository.page(
+                db, alerts=True, after=after, limit=limit, context=context, status=status
+            )
+
+    @app.get("/api/v1/alerts/{alert_id}")
+    def alert(alert_id: ItemID) -> dict[str, Any]:
+        with database().connect() as db:
+            return repository.detail(db, alert_id, alert=True)
+
+    @app.patch("/api/v1/alerts/{alert_id}")
+    def review(alert_id: ItemID, change: Review) -> dict[str, Any]:
+        with database().begin() as db:
+            return repository.review(db, alert_id, change)
+
+    @app.get("/api/v1/metrics")
+    def metrics() -> dict[str, Any]:
+        with database().connect() as db:
+            return repository.metrics(db)
+
+    return app

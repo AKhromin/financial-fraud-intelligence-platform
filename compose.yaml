@@ -1,5 +1,10 @@
 name: ffip
 
+x-model: &model
+  FFIP_MODEL_VERSION: ${FFIP_MODEL_VERSION:-wp4-911786e1f4bda9dd}
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+
 x-job: &job
   profiles: ["jobs"]
   environment: &connection
@@ -13,6 +18,7 @@ x-postgres: &database
     POSTGRES_DB: ffip
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials with make env}
     FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
+    FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
   networks: [private]
   healthcheck:
     # TCP only comes up after the image has finished its init scripts.
@@ -38,7 +44,9 @@ services:
   testdb:
     <<: *database
     profiles: ["jobs"]
-    volumes: [*bootstrap]
+    volumes:
+      - *bootstrap
+      - ./docker/api-role.sql:/docker-entrypoint-initdb.d/02-api.sql:ro
     tmpfs:
       - /var/lib/postgresql/data
 
@@ -85,6 +93,74 @@ services:
     entrypoint: ["python", "-m", "fraud_platform.ml", "train"]
     command: []
 
+  prepare-api:
+    profiles: ["jobs"]
+    image: *worker_image
+    pull_policy: never
+    network_mode: none
+    environment: *model
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./artifacts/wp4:/app/artifacts/wp4:ro
+      - ./artifacts/wp5:/app/artifacts/wp5
+    command: ["python", "-m", "fraud_platform.replay.prepare"]
+
+  api:
+    profiles: ["jobs"]
+    image: *worker_image
+    pull_policy: never
+    depends_on: *ready
+    networks: [private, web]
+    ports: ["127.0.0.1:${FFIP_API_PORT:-8000}:8000"]
+    environment:
+      <<: *model
+      FFIP_DB_HOST: postgres
+      FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
+    volumes:
+      - ./artifacts/wp5/model:/app/artifacts/wp5/model:ro
+    command: ["uvicorn", "fraud_platform.api.main:create_app", "--factory",
+              "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=5)"
+      interval: 10s
+      timeout: 6s
+      start_period: 20s
+      retries: 5
+    mem_limit: 1g
+
+  replay:
+    profiles: ["jobs"]
+    image: *worker_image
+    pull_policy: never
+    networks: [web]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      FFIP_API_URL: http://api:8000
+    volumes:
+      - ./artifacts/wp5/input:/app/artifacts/wp5/input:ro
+      - ./artifacts/wp5/replay:/app/artifacts/wp5/replay
+    entrypoint: ["python", "-m", "fraud_platform.replay"]
+    command: []
+
+  verify-replay:
+    <<: *job
+    image: *worker_image
+    pull_policy: never
+    depends_on: *ready
+    environment:
+      <<: [*connection, *model]
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./artifacts/wp4:/app/artifacts/wp4:ro
+      - ./artifacts/wp5/replay:/app/artifacts/wp5/replay:ro
+    command: ["python", "-m", "fraud_platform.replay.verify"]
+
   checks:
     <<: *job
     build:
@@ -97,8 +173,10 @@ services:
       <<: *connection
       FFIP_DB_HOST: testdb
       FFIP_INTEGRATION: "1"
+      FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
 
 networks:
+  web:
   private:
     internal: true
 

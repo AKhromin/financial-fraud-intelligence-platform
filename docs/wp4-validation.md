@@ -93,4 +93,4 @@ Two full local runs on Python 3.12.13 with six threads produced identical native
 
 The second run took a median **0.053 ms** and p95 **0.083 ms** to score one encoded row after warmup across 100 calls. This measures the model and sigmoid only. It excludes database access, feature computation, explanation, network and persistence costs.
 
-The local checks passed Ruff, strict mypy and 78 unit tests, including both native booster formats. The Compose configuration validated. The Docker daemon was inaccessible in this workspace, so the container build and 15 PostgreSQL integration tests still need the Compose workflow. No production service or model promotion is part of this run.
+The local checks passed Ruff, strict mypy and 78 unit tests, including both native booster formats. The Compose configuration validated. The [subsequent WP5 Compose run](wp5-validation.md) verified the container build and passed all 19 PostgreSQL integration tests, including the original 15. No production service or model promotion is part of this run.

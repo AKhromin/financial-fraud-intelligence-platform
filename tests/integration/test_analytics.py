@@ -181,3 +181,36 @@ def test_benchmark_rolls_back_its_tables(timeline: Connection, tmp_path: Path) -
     result = run_scale(timeline, len(HISTORY), 1, tmp_path)
     assert result["rows"] == len(HISTORY)
     assert timeline.execute("SELECT to_regclass('pg_temp.wp3_payments')").fetchone() == (None,)
+
+
+def test_online_sql_matches_every_offline_feature_and_ignores_future_rows(
+    timeline: Connection,
+) -> None:
+    timeline.execute("""
+        INSERT INTO core.scoring_transactions (
+            scoring_context, source_row_id, external_transaction_id, step, transaction_type,
+            origin_account_id, destination_account_id, amount, origin_balance_before,
+            destination_balance_before
+        )
+        SELECT 'replay', t.source_row_id, r.* FROM core.transactions t
+        CROSS JOIN LATERAL core.replay_payment(t.source_row_id, t.step) r
+    """)
+    rows = timeline.execute("""
+        SELECT s.source_row_id, to_jsonb(f), to_jsonb(b) - 'source_row_id' - 'step'
+        FROM core.scoring_transactions s
+        CROSS JOIN LATERAL analytics.online_features(s.transaction_id) f
+        JOIN analytics.features_v1 b ON b.source_row_id = s.source_row_id
+    """).fetchall()
+    assert len(rows) == len(HISTORY)
+    for key, online, offline in rows:
+        assert online == offline, key
+    query = """
+        SELECT f.* FROM core.scoring_transactions s
+        CROSS JOIN LATERAL analytics.online_features(s.transaction_id) f
+        WHERE s.source_row_id = 11
+    """
+    before = timeline.execute(query).fetchone()
+    timeline.execute("UPDATE ml.transaction_labels SET is_fraud = true")
+    timeline.execute("UPDATE staging.paysim_transactions SET origin_after = 99999")
+    timeline.execute("UPDATE core.transactions SET amount = 777777 WHERE step >= 170")
+    assert before is not None and timeline.execute(query).fetchone() == before

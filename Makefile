@@ -4,8 +4,13 @@
 
 .PHONY: wp3 analytics features check-features benchmark
 .PHONY: wp4 wp4-profile train
+.PHONY: wp5 api replay check-replay
 
 help:
+	@echo "make wp5      Verify the stack, serve WP4, replay step 601 and check stored predictions"
+	@echo "make api      Prepare the pinned model and serve the local research API"
+	@echo "make replay   Resume the replay worker with optional REPLAY_ARGS"
+	@echo "make check-replay  Compare the step 601 run with WP3 and WP4"
 	@echo "make wp4      Run local checks, compare models and evaluate the frozen policy"
 	@echo "make wp4-profile  Verify the snapshot and inspect chronological splits"
 	@echo "make train    Run the full offline WP4 experiment without repeating checks"
@@ -40,6 +45,7 @@ build: env
 
 up: env
 	docker compose up --detach --wait postgres
+	docker compose exec -T postgres psql -X -U postgres -d ffip < docker/api-role.sql
 
 migrate: build up
 	docker compose run --rm worker alembic upgrade head
@@ -148,3 +154,25 @@ train:
 
 wp4: check
 	@$(MAKE) train
+
+AS_CALLER = docker compose run --rm --user "$$(id -u):$$(id -g)"
+
+define start_api
+	mkdir -p artifacts/wp5/replay
+	$(AS_CALLER) prepare-api
+	docker compose up --detach --no-deps --force-recreate --wait api
+endef
+
+api: migrate
+	$(start_api)
+
+replay:
+	$(AS_CALLER) replay $(REPLAY_ARGS)
+
+check-replay:
+	$(AS_CALLER) verify-replay
+
+wp5: verify
+	$(start_api)
+	$(AS_CALLER) replay --start-step 601 --end-step 601 --restart --transactions-per-second 0 --output artifacts/wp5/replay/acceptance
+	@$(MAKE) check-replay

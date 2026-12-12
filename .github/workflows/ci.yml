@@ -23,6 +23,21 @@ jobs:
           docker compose run --rm worker alembic upgrade head
           docker compose run --rm worker alembic current --check-heads
           docker compose run --rm checks pytest -p no:cacheprovider -m integration
+      - name: Replay four synthetic payments twice through the running API
+        run: |
+          mkdir -p artifacts/wp5/replay
+          docker compose run --rm --no-deps --user "$(id -u):$(id -g)" \
+            -e FFIP_DB_HOST=postgres -e FFIP_CI_FIXTURE=1 \
+            -v "$PWD/artifacts/wp5:/app/artifacts/wp5" checks python tests/compose_smoke.py
+          FFIP_MODEL_VERSION="$(jq -er .version artifacts/wp5/model/policy.json)"
+          export FFIP_MODEL_VERSION
+          docker compose up --no-deps --detach --wait api
+          for pass in 1 2; do
+            make replay REPLAY_ARGS="--start-step 1 --end-step 3 --restart"
+            curl -fsS http://127.0.0.1:8000/api/v1/metrics | \
+              jq -e '.transactions == 4 and .predictions == 4 and .alerts == 4'
+          done
+          jq -e '.reused == 4 and .new_predictions == 0' artifacts/wp5/replay/*.report.json
       - name: Remove only the CI project and its temporary volume
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: docker compose --profile jobs down --volumes --remove-orphans
