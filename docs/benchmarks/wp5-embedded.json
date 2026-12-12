@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-12",
+  "environment": {
+    "host": "macOS arm64",
+    "python": "3.12.13",
+    "database": "PostgreSQL 17.5, PGlite in memory",
+    "client": "FastAPI TestClient in process",
+    "transport": "Local subprocess adapter for parameterised SQL",
+    "prior_current_future_rows": 4138,
+    "future_rows": 43,
+    "full_compose_run": false,
+    "concurrency": 1,
+    "booster_threads": 1
+  },
+  "replay": {
+    "window": {
+      "start": 601,
+      "end": 601,
+      "model_version": "wp4-911786e1f4bda9dd",
+      "source": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+    },
+    "complete": true,
+    "rate_limit": 0,
+    "acknowledged": 865,
+    "new_predictions": 865,
+    "reused": 0,
+    "alerted_payments": 10,
+    "retries": 0,
+    "elapsed_seconds": 6.6375218339962885,
+    "payments_per_second": 130.31972197358556,
+    "request_ms": {
+      "median": 6.906333001097664,
+      "p95": 8.68649999029003
+    },
+    "new_model_ms": {
+      "median": 0.11795799946412444,
+      "p95": 0.1745000045048073
+    }
+  },
+  "checks": {
+    "mismatched_encoded_vectors": 0,
+    "max_absolute_probability_error": 0.0,
+    "alert_mismatches": 0,
+    "rule_hits": 865,
+    "duplicate_requests": 15,
+    "predictions_after_retries": 865,
+    "alerts_after_retries": 10
+  }
+}

@@ -56,6 +56,11 @@ class Policy:
     @classmethod
     def load(cls, folder: Path, threads: int) -> "Policy":
         """Detect accidental corruption. Only open trusted, locally generated models."""
+        return cls.load_with_metadata(folder, threads)[0]
+
+    @classmethod
+    def load_with_metadata(cls, folder: Path, threads: int) -> tuple["Policy", dict[str, Any]]:
+        """Return the exact metadata verified for the loaded booster."""
         metadata = json.loads((folder / "policy.json").read_text(encoding="utf-8"))
         version = metadata.pop("version")
         candidate = Candidate(**metadata["candidate"])
@@ -69,11 +74,12 @@ class Policy:
             or metadata["sha256"] != checksum(folder / filename)
         ):
             raise ValueError("Model integrity or feature contract mismatch")
-        return cls(
+        policy = cls(
             Tree.load(candidate, folder / filename, threads),
             Calibration(**metadata["calibration"]),
             metadata["threshold"],
         )
+        return policy, {"version": version, **metadata}
 
 
 def explain(tree: Tree, x: Matrix) -> list[dict[str, Any]]:

@@ -1,6 +1,6 @@
 # FFIP progress tracker
 
-**Completed locally through WP4 · Next up is WP5 backend and replay**
+**WP1–WP5 verified locally · Next up is WP6 model lifecycle and monitoring**
 Last local review · 12 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
@@ -47,16 +47,18 @@ See the [import guide](database.md) and [validation record](wp2-validation.md). 
 - [x] Separate probability calibration from threshold optimisation using validation periods.
 - [x] Evaluate a held-out period, report uncertainty and costs, explain predictions and write a model card.
 
-[Training guide](machine-learning.md) · [Experimental results](wp4-validation.md) · [Model card](model-card.md). Two full offline runs produced identical predictions. The second passed 78 unit tests and an independent DuckDB check of the held-out metrics. The Docker build and 15 PostgreSQL integration tests remain to be verified by the Compose workflow. This model is a research candidate only.
+[Training guide](machine-learning.md) · [Experimental results](wp4-validation.md) · [Model card](model-card.md). Two full offline runs produced identical predictions. The second passed 78 unit tests and an independent DuckDB check of the held-out metrics. The WP5 Compose run also passed the Docker build and the expanded PostgreSQL integration suite. This model is a research candidate only.
 
 ## WP5 · Backend and replay
 
-- [ ] Build FastAPI validation, readiness, error responses and pooled database access.
-- [ ] Restrict online history to completed steps and exclude outcomes and labels from inputs.
-- [ ] Store calibrated probabilities, risk scores, model versions and feature snapshots.
-- [ ] Store rule evidence separately and create reviewable alerts atomically.
-- [ ] Replay transactions with rate controls, checkpoints and idempotent retries.
-- [ ] Run the end-to-end MVP in Compose and measure throughput and latency.
+- [x] Build FastAPI validation, readiness, error responses and pooled database access.
+- [x] Restrict online history to completed steps and exclude outcomes and labels from inputs.
+- [x] Store calibrated probabilities, risk scores, model versions and feature snapshots.
+- [x] Store rule evidence separately and create reviewable alerts atomically.
+- [x] Replay transactions with rate controls, checkpoints and idempotent retries.
+- [x] Run the end-to-end MVP in Compose and measure throughput and latency.
+
+[API and replay guide](backend.md) · [Validation report](wp5-validation.md). The local `make wp5` run passed 124 tests, then verified all 865 payments in step 601 against WP3 and WP4. It produced 10 alerts with explanations and averaged 161.58 payments per second with a p95 request time of 6.89 ms.
 
 ## WP6 · Model lifecycle and monitoring
 

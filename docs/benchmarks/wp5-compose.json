@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-12",
+  "command": "make wp5",
+  "environment": {
+    "runtime": "Docker Compose",
+    "platform": "Linux",
+    "python": "3.12.16",
+    "database": "PostgreSQL 17",
+    "migration": "0004_scoring",
+    "transport": "HTTP to FastAPI via Uvicorn",
+    "imported_payments": 6362620,
+    "concurrency": 1,
+    "booster_threads": 1
+  },
+  "checks": {
+    "unit_tests_passed": 105,
+    "integration_tests_passed": 19,
+    "pytest_seconds": 4.46,
+    "verified_payments": 865,
+    "explained_alerts": 10
+  },
+  "replay": {
+    "window": {
+      "start": 601,
+      "end": 601,
+      "model_version": "wp4-911786e1f4bda9dd",
+      "source": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+    },
+    "complete": true,
+    "rate_limit": 0.0,
+    "acknowledged": 865,
+    "new_predictions": 865,
+    "reused": 0,
+    "alerted_payments": 10,
+    "retries": 0,
+    "elapsed_seconds": 5.35325875199851,
+    "payments_per_second": 161.58382026220443,
+    "request_ms": {
+      "median": 5.228624999290332,
+      "p95": 6.8905829975847155
+    },
+    "new_model_ms": {
+      "median": 0.1259580021724105,
+      "p95": 0.17183299860334955
+    }
+  }
+}

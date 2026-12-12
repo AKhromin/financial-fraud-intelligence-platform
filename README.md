@@ -1,8 +1,29 @@
 # Financial Fraud Intelligence Platform
 
-FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL computes historical activity using only completed hours. DuckDB verifies the Parquet snapshot. A reproducible Python pipeline compares fraud models and evaluates one frozen alert policy on later payments.
+FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL computes historical activity using only completed hours. DuckDB verifies the Parquet snapshot. A reproducible Python pipeline compares fraud models and evaluates one frozen alert policy on later payments. A local FastAPI service replays payments through that policy, stores evidence and supports human review.
 
-**WP4 · Machine learning** — [Training guide](docs/machine-learning.md) · [Research results](docs/wp4-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+**WP5 · Backend and replay** — [API and replay guide](docs/backend.md) · [Validation and timings](docs/wp5-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+
+## Score and replay payments
+
+With the full PaySim database, WP3 snapshot and WP4 model in place, run the following from the project root with Docker Desktop running.
+
+```sh
+make wp5
+```
+
+On a new installation, follow the [import instructions](#import-paysim) and run `make wp2`, `make wp3` and `make wp4` first. The default pinned research model is `wp4-911786e1f4bda9dd`. The [API guide](docs/backend.md) explains how to select a different local run.
+
+The command runs the Compose checks, starts the API, replays the **865 held-out payments in step 601** and checks their stored features, calibrated probabilities, scores and alert decisions against WP3 and WP4. The [local Compose run](docs/wp5-validation.md) passed 124 tests and verified all 865 predictions, including 10 alerts with explanations. The replay averaged 161.58 payments per second with a p95 request time of 6.89 ms.
+
+Open the [interactive API docs](http://127.0.0.1:8000/docs), [alert queue](http://127.0.0.1:8000/api/v1/alerts) or [metrics](http://127.0.0.1:8000/api/v1/metrics). The service binds to localhost and has no authentication. Use synthetic data only.
+
+| Command | Purpose |
+| --- | --- |
+| `make api` | Migrate, prepare the pinned model and start the API without replaying payments. |
+| `make replay REPLAY_ARGS="--start-step 602 --end-step 608 --transactions-per-second 25"` | Replay a new window. Stop with Ctrl-C and repeat the command to resume. |
+| `make check-replay` | Recheck the stored step-601 results from `make wp5`. |
+| `make down` | Stop the services and retain the database and checkpoints. |
 
 ## Train and evaluate the fraud model
 
@@ -89,9 +110,9 @@ Use a terminal in this directory with Git, Make, Python 3.10+ for the credential
 make start
 ```
 
-This initialises a local Git repository on `main` if needed. It generates two local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
+This initialises a local Git repository on `main` if needed. It generates three local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
 
-A successful run shows `0003_analytics (head)`, the following result and a passing test suite with no skipped integration tests.
+A successful run shows `0004_scoring (head)`, the following result and a passing test suite with no skipped integration tests.
 
 ```text
 Loaded 5 temporary rows. Before step 3: 2 transactions, 52.50 units.
@@ -134,9 +155,14 @@ flowchart TD
     Calibrate --> Freeze["Choose and freeze threshold"]
     Freeze --> Test["Held-out evaluation and TreeSHAP"]
     Demo -->|Temporary rows| DB
+    Freeze -->|Pinned policy and model| API["FastAPI scoring"]
+    Export -->|Step and source row only| Replay["Replay worker"]
+    Replay -->|HTTP| API
+    DB -->|Completed hours| API
+    API -->|Prediction, evidence and alert| DB
 ```
 
-The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [third migration](migrations/versions/0003_analytics.py) defines the analytics views and bounded network search. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
+The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [third migration](migrations/versions/0003_analytics.py) defines the analytics views and bounded network search. The [fourth migration](migrations/versions/0004_scoring.py) adds scoring, review history and restricted access to completed-hour features. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
 
 | Schema | Purpose |
 | --- | --- |
@@ -155,6 +181,6 @@ PaySim is synthetic. Its fraud mechanisms are limited, steps only identify hours
 
 ## Development
 
-Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. The local `make verify` command never downgrades your database.
+Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. It also replays four generated payments twice through the running API and checks for duplicates. The local `make verify` command never downgrades your database.
 
-Keep `.env`, database dumps, raw and processed datasets, trained models, row-level scores and local notes out of commits. The migration login can change schemas. A future scoring service will require a separate login with restricted access. Keep this setup local.
+Keep `.env`, database dumps, raw and processed datasets, trained models, row-level scores and local notes out of commits. The migration login can change schemas. The scoring service uses the separate restricted login `ffip_api`. Keep this setup local.
