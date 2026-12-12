@@ -3,8 +3,12 @@
 .PHONY: download inspect ingest-sample ingest report check-data wp2
 
 .PHONY: wp3 analytics features check-features benchmark
+.PHONY: wp4 wp4-profile train
 
 help:
+	@echo "make wp4      Run local checks, compare models and evaluate the frozen policy"
+	@echo "make wp4-profile  Verify the snapshot and inspect chronological splits"
+	@echo "make train    Run the full offline WP4 experiment without repeating checks"
 	@echo "make wp3      Verify PaySim, run SQL reports, export features and benchmark"
 	@echo "make analytics  Refresh hourly totals and run the SQL reports"
 	@echo "make features   Write an immutable, versioned Parquet snapshot"
@@ -132,3 +136,15 @@ wp3: verify
 	$(ANALYTICS_JOB) export
 	@$(MAKE) check-features
 	$(ANALYTICS_JOB) benchmark
+
+# Training reads only the local CSV and WP3 Parquet snapshot. No live database.
+ML = uv run --locked --no-editable python -m fraud_platform.ml
+
+wp4-profile:
+	$(ML) profile $(if $(FOLDER),--folder "$(FOLDER)")
+
+train:
+	$(ML) train $(if $(FOLDER),--folder "$(FOLDER)") $(ML_ARGS)
+
+wp4: check
+	@$(MAKE) train
