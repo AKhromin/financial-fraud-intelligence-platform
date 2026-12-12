@@ -44,7 +44,13 @@ The first hour contains 16 fraud labels and 4,341 accounts. Its transactions sum
 The automated suite uses invented transactions so CI does not need the CSV. It exercises malformed inputs, scientific notation, missing labels, rollback, retries and source changes. The data dictionary and recovery procedure are in the [import guide](database.md).
 
 
-## Full-size verification on 11 December 2026
+## Docker Compose verification on 12 December 2026
+
+On a fresh persistent volume, the first hour inserted 2,708 payments. Its retry inserted zero. The full import reused those payments and added 6,359,912 in 776.189 seconds, about 8,194 new rows per second. PostgreSQL reported 4,031 MB for the database. All three audit records showed `SUCCEEDED`.
+
+The final counts matched across staging, transactions and labels. All 6,362,620 payments reconciled, with 8,213 fraud labels, 16 simulator flags, zero label mismatches and zero rejected rows. The acceptance check verified the account counts and total amount.
+
+## Embedded verification on 11 December 2026
 
 A temporary, disk-backed PostgreSQL 17.5 instance (PGlite) loaded the original file. It ran the Alembic SQL and Python batch loader through a local adapter that supplied PostgreSQL COPY with a file buffer. The first hour loaded once and added zero rows on retry. Extending that prefix added 6,359,912 transactions. SQL returned 6,362,620 transactions, 9,073,900 accounts, 8,213 fraud labels and zero rejected rows. All five amount totals matched the independent CSV profile. A second full run with `--expect-repeat` revalidated all 6,362,620 rows in 46.348 seconds and inserted zero transactions.
 

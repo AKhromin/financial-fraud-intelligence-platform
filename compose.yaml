@@ -62,6 +62,17 @@ services:
     entrypoint: ["python", "-m", "fraud_platform.ingestion", "load"]
     command: []
 
+  analytics:
+    <<: *job
+    image: *worker_image
+    pull_policy: never
+    depends_on: *ready
+    volumes:
+      - ./data/processed:/app/data/processed
+      - ./artifacts/wp3:/app/artifacts/wp3
+    entrypoint: ["python", "-m", "fraud_platform.analytics"]
+    command: []
+
   checks:
     <<: *job
     build:

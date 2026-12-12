@@ -1,0 +1,817 @@
+{
+  "postgres": "PostgreSQL 17.5 on wasm32-unknown-linux-gnu, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.74 (1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5), 32-bit",
+  "work_mem": "64MB",
+  "shared_buffers": "256MB",
+  "duckdb": "1.4.4",
+  "duckdb_threads": 1,
+  "duckdb_memory_limit": "512MB",
+  "source_sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "step_totals_refresh_ms": 1504.1331670072395,
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "cpu_count": 14,
+  "client_peak_rss_bytes": 669188096,
+  "repeats": 3,
+  "results": [
+    {
+      "rows": 10000,
+      "pg_table_bytes": 1048576,
+      "index_bytes": 335872,
+      "index_build_ms": 6.580624991329387,
+      "cutoff": 8,
+      "pg_create_as_seconds": 0.009814249991904944,
+      "pg_create_as_rows_per_second": 1018926.5617085634,
+      "duckdb_csv_seconds": 0.009344000005512498,
+      "duckdb_csv_rows_per_second": 1070205.4788206865,
+      "workloads": {
+        "history": {
+          "unindexed": {
+            "first_ms": 2.7929,
+            "warm_ms": [
+              1.155,
+              1.3279,
+              1.1324
+            ],
+            "median_warm_ms": 1.155
+          },
+          "duckdb": {
+            "first_ms": 0.9675,
+            "warm_ms": [
+              0.4021,
+              0.363,
+              0.3608
+            ],
+            "median_warm_ms": 0.363
+          },
+          "indexed": {
+            "first_ms": 0.8198,
+            "warm_ms": [
+              0.4018,
+              0.432,
+              0.3109
+            ],
+            "median_warm_ms": 0.4018
+          },
+          "result": [
+            [
+              1,
+              "5096.16"
+            ]
+          ]
+        },
+        "by_type": {
+          "unindexed": {
+            "first_ms": 4.7368,
+            "warm_ms": [
+              3.2566,
+              3.1169,
+              2.9795
+            ],
+            "median_warm_ms": 3.1169
+          },
+          "duckdb": {
+            "first_ms": 0.9995,
+            "warm_ms": [
+              0.4262,
+              0.3575,
+              0.3471
+            ],
+            "median_warm_ms": 0.3575
+          },
+          "indexed": {
+            "first_ms": 2.2951,
+            "warm_ms": [
+              2.6921,
+              2.4267,
+              2.4945
+            ],
+            "median_warm_ms": 2.4945
+          },
+          "result": [
+            [
+              "CASH_IN",
+              1949,
+              "327512868.82"
+            ],
+            [
+              "CASH_OUT",
+              1321,
+              "229203200.82"
+            ],
+            [
+              "DEBIT",
+              344,
+              "1230348.24"
+            ],
+            [
+              "PAYMENT",
+              5465,
+              "43126669.69"
+            ],
+            [
+              "TRANSFER",
+              921,
+              "434393811.92"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "rows": 100000,
+      "pg_table_bytes": 7864320,
+      "index_bytes": 3178496,
+      "index_build_ms": 34.9701249942882,
+      "cutoff": 11,
+      "pg_create_as_seconds": 0.04504699999233708,
+      "pg_create_as_rows_per_second": 2219903.6565589486,
+      "duckdb_csv_seconds": 0.08375862501270603,
+      "duckdb_csv_rows_per_second": 1193906.895974357,
+      "workloads": {
+        "history": {
+          "unindexed": {
+            "first_ms": 7.6486,
+            "warm_ms": [
+              7.8064,
+              8.0906,
+              7.5907
+            ],
+            "median_warm_ms": 7.8064
+          },
+          "duckdb": {
+            "first_ms": 0.7975,
+            "warm_ms": [
+              0.4058,
+              0.3797,
+              0.3717
+            ],
+            "median_warm_ms": 0.3797
+          },
+          "indexed": {
+            "first_ms": 0.6623,
+            "warm_ms": [
+              0.423,
+              0.2592,
+              0.3844
+            ],
+            "median_warm_ms": 0.3844
+          },
+          "result": [
+            [
+              1,
+              "20096.56"
+            ]
+          ]
+        },
+        "by_type": {
+          "unindexed": {
+            "first_ms": 20.0275,
+            "warm_ms": [
+              19.447,
+              20.2551,
+              19.511
+            ],
+            "median_warm_ms": 19.511
+          },
+          "duckdb": {
+            "first_ms": 2.7344,
+            "warm_ms": [
+              2.3325,
+              2.0017,
+              1.9357
+            ],
+            "median_warm_ms": 2.0017
+          },
+          "indexed": {
+            "first_ms": 19.5035,
+            "warm_ms": [
+              19.645,
+              20.0538,
+              19.9323
+            ],
+            "median_warm_ms": 19.9323
+          },
+          "result": [
+            [
+              "CASH_IN",
+              20185,
+              "3511533617.97"
+            ],
+            [
+              "CASH_OUT",
+              30718,
+              "5960895829.92"
+            ],
+            [
+              "DEBIT",
+              988,
+              "4046873.09"
+            ],
+            [
+              "PAYMENT",
+              39512,
+              "431188999.17"
+            ],
+            [
+              "TRANSFER",
+              8597,
+              "7452556856.26"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "rows": 1000000,
+      "pg_table_bytes": 74973184,
+      "index_bytes": 31522816,
+      "index_build_ms": 335.58979199733585,
+      "cutoff": 46,
+      "pg_create_as_seconds": 0.46371054199698847,
+      "pg_create_as_rows_per_second": 2156517.7183452826,
+      "duckdb_csv_seconds": 0.8264603330026148,
+      "duckdb_csv_rows_per_second": 1209979.4268006764,
+      "workloads": {
+        "history": {
+          "unindexed": {
+            "first_ms": 69.5456,
+            "warm_ms": [
+              71.09,
+              72.8562,
+              74.1463
+            ],
+            "median_warm_ms": 72.8562
+          },
+          "duckdb": {
+            "first_ms": 0.7878,
+            "warm_ms": [
+              0.405,
+              0.3636,
+              0.3622
+            ],
+            "median_warm_ms": 0.3636
+          },
+          "indexed": {
+            "first_ms": 0.6519,
+            "warm_ms": [
+              0.281,
+              0.2195,
+              0.2004
+            ],
+            "median_warm_ms": 0.2195
+          },
+          "result": [
+            [
+              1,
+              "25411.16"
+            ]
+          ]
+        },
+        "by_type": {
+          "unindexed": {
+            "first_ms": 201.6109,
+            "warm_ms": [
+              201.7807,
+              205.5018,
+              199.7434
+            ],
+            "median_warm_ms": 201.7807
+          },
+          "duckdb": {
+            "first_ms": 20.1972,
+            "warm_ms": [
+              18.7824,
+              19.0051,
+              18.9877
+            ],
+            "median_warm_ms": 18.9877
+          },
+          "indexed": {
+            "first_ms": 205.2583,
+            "warm_ms": [
+              211.9381,
+              199.4965,
+              199.4808
+            ],
+            "median_warm_ms": 199.4965
+          },
+          "result": [
+            [
+              "CASH_IN",
+              218673,
+              "37274537705.10"
+            ],
+            [
+              "CASH_OUT",
+              362676,
+              "66636664816.64"
+            ],
+            [
+              "DEBIT",
+              6474,
+              "38027603.99"
+            ],
+            [
+              "PAYMENT",
+              329753,
+              "3730546797.12"
+            ],
+            [
+              "TRANSFER",
+              82424,
+              "52570145385.66"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "rows": 6362620,
+      "pg_table_bytes": 476577792,
+      "index_bytes": 200425472,
+      "index_build_ms": 2637.580041991896,
+      "cutoff": 744,
+      "pg_create_as_seconds": 2.8915265830000862,
+      "pg_create_as_rows_per_second": 2200436.2807546807,
+      "duckdb_csv_seconds": 5.302546667007846,
+      "duckdb_csv_rows_per_second": 1199917.7752810498,
+      "workloads": {
+        "history": {
+          "unindexed": {
+            "first_ms": 405.9452,
+            "warm_ms": [
+              402.4805,
+              392.1565,
+              387.8964
+            ],
+            "median_warm_ms": 392.1565,
+            "plan": [
+              {
+                "Plan": {
+                  "Node Type": "Aggregate",
+                  "Strategy": "Plain",
+                  "Partial Mode": "Simple",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 169506.58,
+                  "Total Cost": 169506.59,
+                  "Plan Rows": 1,
+                  "Plan Width": 40,
+                  "Actual Startup Time": 388.778,
+                  "Actual Total Time": 388.779,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 58176,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "wp3_payments",
+                      "Alias": "wp3_payments",
+                      "Startup Cost": 0,
+                      "Total Cost": 169506.57,
+                      "Plan Rows": 1,
+                      "Plan Width": 8,
+                      "Actual Startup Time": 388.709,
+                      "Actual Total Time": 388.764,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Filter": "((step >= 720) AND (step < 744) AND (origin_account_id = '12463346'::bigint))",
+                      "Rows Removed by Filter": 6362619,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 58176,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                "Planning": {
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                "Planning Time": 0.093,
+                "Triggers": [],
+                "Execution Time": 388.803
+              }
+            ]
+          },
+          "duckdb": {
+            "first_ms": 0.973,
+            "warm_ms": [
+              0.4029,
+              0.3597,
+              0.3535
+            ],
+            "median_warm_ms": 0.3597,
+            "plan": [
+              [
+                "analyzed_plan",
+                "┌─────────────────────────────────────┐\n│┌───────────────────────────────────┐│\n││    Query Profiling Information    ││\n│└───────────────────────────────────┘│\n└─────────────────────────────────────┘\nEXPLAIN ANALYZE      SELECT count(*), coalesce(sum(amount), 0)     FROM wp3_payments     WHERE origin_account_id = ? AND step >= ? AND step < ? \n┌────────────────────────────────────────────────┐\n│┌──────────────────────────────────────────────┐│\n││              Total Time: 0.0003s             ││\n│└──────────────────────────────────────────────┘│\n└────────────────────────────────────────────────┘\n┌───────────────────────────┐\n│           QUERY           │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│      EXPLAIN_ANALYZE      │\n│    ────────────────────   │\n│           0 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│        count_star()       │\n│COALESCE(sum(amount), 0.00)│\n│                           │\n│           1 row           │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│    UNGROUPED_AGGREGATE    │\n│    ────────────────────   │\n│        Aggregates:        │\n│        count_star()       │\n│          sum(#0)          │\n│                           │\n│           1 row           │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│           amount          │\n│                           │\n│           1 row           │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         TABLE_SCAN        │\n│    ────────────────────   │\n│    Table: wp3_payments    │\n│   Type: Sequential Scan   │\n│    Projections: amount    │\n│                           │\n│          Filters:         │\n│ origin_account_id=12463346│\n│   step>=720 AND step<744  │\n│                           │\n│           1 row           │\n│          (0.00s)          │\n└───────────────────────────┘\n"
+              ]
+            ]
+          },
+          "indexed": {
+            "first_ms": 0.5613,
+            "warm_ms": [
+              0.2368,
+              0.3275,
+              0.2313
+            ],
+            "median_warm_ms": 0.2368,
+            "plan": [
+              {
+                "Plan": {
+                  "Node Type": "Aggregate",
+                  "Strategy": "Plain",
+                  "Partial Mode": "Simple",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 8.46,
+                  "Total Cost": 8.47,
+                  "Plan Rows": 1,
+                  "Plan Width": 40,
+                  "Actual Startup Time": 0.005,
+                  "Actual Total Time": 0.006,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 4,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "wp3_origin_step",
+                      "Relation Name": "wp3_payments",
+                      "Alias": "wp3_payments",
+                      "Startup Cost": 0.43,
+                      "Total Cost": 8.45,
+                      "Plan Rows": 1,
+                      "Plan Width": 8,
+                      "Actual Startup Time": 0.002,
+                      "Actual Total Time": 0.003,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Index Cond": "((origin_account_id = '12463346'::bigint) AND (step >= 720) AND (step < 744))",
+                      "Rows Removed by Index Recheck": 0,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 4,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                "Planning": {
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                "Planning Time": 0.032,
+                "Triggers": [],
+                "Execution Time": 0.014
+              }
+            ]
+          },
+          "result": [
+            [
+              1,
+              "850002.52"
+            ]
+          ]
+        },
+        "by_type": {
+          "unindexed": {
+            "first_ms": 1280.592,
+            "warm_ms": [
+              1308.1481,
+              1294.2178,
+              1294.035
+            ],
+            "median_warm_ms": 1294.2178,
+            "plan": [
+              {
+                "Plan": {
+                  "Node Type": "Sort",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 169506.69,
+                  "Total Cost": 169506.71,
+                  "Plan Rows": 5,
+                  "Plan Width": 48,
+                  "Actual Startup Time": 2348.06,
+                  "Actual Total Time": 2348.063,
+                  "Actual Rows": 5,
+                  "Actual Loops": 1,
+                  "Sort Key": [
+                    "transaction_type"
+                  ],
+                  "Sort Method": "quicksort",
+                  "Sort Space Used": 17,
+                  "Sort Space Type": "Memory",
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 58176,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Aggregate",
+                      "Strategy": "Hashed",
+                      "Partial Mode": "Simple",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 169506.57,
+                      "Total Cost": 169506.64,
+                      "Plan Rows": 5,
+                      "Plan Width": 48,
+                      "Actual Startup Time": 2348.046,
+                      "Actual Total Time": 2348.05,
+                      "Actual Rows": 5,
+                      "Actual Loops": 1,
+                      "Group Key": [
+                        "transaction_type"
+                      ],
+                      "Planned Partitions": 0,
+                      "HashAgg Batches": 1,
+                      "Peak Memory Usage": 24,
+                      "Disk Usage": 0,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 58176,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Relation Name": "wp3_payments",
+                          "Alias": "wp3_payments",
+                          "Startup Cost": 0,
+                          "Total Cost": 121793.47,
+                          "Plan Rows": 6361747,
+                          "Plan Width": 16,
+                          "Actual Startup Time": 0.015,
+                          "Actual Total Time": 775.562,
+                          "Actual Rows": 6362620,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 0,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 58176,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "Planning": {
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                "Planning Time": 0.118,
+                "Triggers": [],
+                "Execution Time": 2348.097
+              }
+            ]
+          },
+          "duckdb": {
+            "first_ms": 127.8059,
+            "warm_ms": [
+              123.7417,
+              127.3514,
+              127.7037
+            ],
+            "median_warm_ms": 127.3514,
+            "plan": [
+              [
+                "analyzed_plan",
+                "┌─────────────────────────────────────┐\n│┌───────────────────────────────────┐│\n││    Query Profiling Information    ││\n│└───────────────────────────────────┘│\n└─────────────────────────────────────┘\nEXPLAIN ANALYZE      SELECT transaction_type, count(*), sum(amount)     FROM wp3_payments GROUP BY transaction_type ORDER BY transaction_type \n┌────────────────────────────────────────────────┐\n│┌──────────────────────────────────────────────┐│\n││              Total Time: 0.127s              ││\n│└──────────────────────────────────────────────┘│\n└────────────────────────────────────────────────┘\n┌───────────────────────────┐\n│           QUERY           │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│      EXPLAIN_ANALYZE      │\n│    ────────────────────   │\n│           0 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│__internal_decompress_strin│\n│           g(#0)           │\n│             #1            │\n│             #2            │\n│                           │\n│           5 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│          ORDER_BY         │\n│    ────────────────────   │\n│  memory.main.wp3_payments │\n│   .transaction_type ASC   │\n│                           │\n│           5 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│__internal_compress_string_│\n│        uhugeint(#0)       │\n│             #1            │\n│             #2            │\n│                           │\n│           5 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│__internal_decompress_strin│\n│           g(#0)           │\n│             #1            │\n│             #2            │\n│                           │\n│           5 rows          │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│       HASH_GROUP_BY       │\n│    ────────────────────   │\n│         Groups: #0        │\n│                           │\n│        Aggregates:        │\n│        count_star()       │\n│          sum(#1)          │\n│                           │\n│           5 rows          │\n│          (0.08s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│      transaction_type     │\n│           amount          │\n│                           │\n│       6,362,620 rows      │\n│          (0.00s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         PROJECTION        │\n│    ────────────────────   │\n│__internal_compress_string_│\n│        uhugeint(#0)       │\n│             #1            │\n│                           │\n│       6,362,620 rows      │\n│          (0.01s)          │\n└─────────────┬─────────────┘\n┌─────────────┴─────────────┐\n│         TABLE_SCAN        │\n│    ────────────────────   │\n│    Table: wp3_payments    │\n│   Type: Sequential Scan   │\n│                           │\n│        Projections:       │\n│      transaction_type     │\n│           amount          │\n│                           │\n│       6,362,620 rows      │\n│          (0.04s)          │\n└───────────────────────────┘\n"
+              ]
+            ]
+          },
+          "indexed": {
+            "first_ms": 1292.5836,
+            "warm_ms": [
+              1306.6234,
+              1312.0709,
+              1325.515
+            ],
+            "median_warm_ms": 1312.0709,
+            "plan": [
+              {
+                "Plan": {
+                  "Node Type": "Sort",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 169521.97,
+                  "Total Cost": 169521.98,
+                  "Plan Rows": 5,
+                  "Plan Width": 48,
+                  "Actual Startup Time": 2361.692,
+                  "Actual Total Time": 2361.694,
+                  "Actual Rows": 5,
+                  "Actual Loops": 1,
+                  "Sort Key": [
+                    "transaction_type"
+                  ],
+                  "Sort Method": "quicksort",
+                  "Sort Space Used": 17,
+                  "Sort Space Type": "Memory",
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 58176,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Aggregate",
+                      "Strategy": "Hashed",
+                      "Partial Mode": "Simple",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 169521.85,
+                      "Total Cost": 169521.91,
+                      "Plan Rows": 5,
+                      "Plan Width": 48,
+                      "Actual Startup Time": 2361.68,
+                      "Actual Total Time": 2361.682,
+                      "Actual Rows": 5,
+                      "Actual Loops": 1,
+                      "Group Key": [
+                        "transaction_type"
+                      ],
+                      "Planned Partitions": 0,
+                      "HashAgg Batches": 1,
+                      "Peak Memory Usage": 24,
+                      "Disk Usage": 0,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 58176,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Relation Name": "wp3_payments",
+                          "Alias": "wp3_payments",
+                          "Startup Cost": 0,
+                          "Total Cost": 121802.2,
+                          "Plan Rows": 6362620,
+                          "Plan Width": 16,
+                          "Actual Startup Time": 0.017,
+                          "Actual Total Time": 769.031,
+                          "Actual Rows": 6362620,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 0,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 58176,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "Planning": {
+                  "Shared Hit Blocks": 0,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                "Planning Time": 0.147,
+                "Triggers": [],
+                "Execution Time": 2361.728
+              }
+            ]
+          },
+          "result": [
+            [
+              "CASH_IN",
+              1399284,
+              "236367391912.46"
+            ],
+            [
+              "CASH_OUT",
+              2237500,
+              "394412995224.49"
+            ],
+            [
+              "DEBIT",
+              41432,
+              "227199221.28"
+            ],
+            [
+              "PAYMENT",
+              2151495,
+              "28093371138.37"
+            ],
+            [
+              "TRANSFER",
+              532909,
+              "485291987263.17"
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "method": "PGlite with a local subprocess adapter. Only the full-size plans are included."
+}

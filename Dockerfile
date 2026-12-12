@@ -19,6 +19,7 @@ COPY migrations/ migrations/
 # Dev tools live only in the checks image. Both stages use the same lock.
 FROM build AS checks
 RUN uv sync --locked --no-editable
+COPY sql/analytics/ sql/analytics/
 COPY tests/ tests/
 COPY scripts/ scripts/
 ENV RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy

@@ -1,7 +1,7 @@
 # FFIP progress tracker
 
-**Current work package · WP2 database and ingestion**
-Last local review · 11 December 2026
+**Completed locally through WP3 · Next up is WP4 machine learning**
+Last local review · 12 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
 
@@ -25,16 +25,18 @@ Each checkbox represents a deliverable. Acceptance of each work package requires
 - [x] Reconcile counts, confirm referential integrity and test repeat imports and failure recovery.
 - [x] Load the full validated dataset and report actual counts, rejected rows and resource use.
 
-See the [import guide](database.md) and [validation record](wp2-validation.md). An embedded PostgreSQL 17.5 run loaded 6,362,620 payments and 9,073,900 accounts with zero rejections. The persistent Docker volume still needs a local `make wp2` run. The sample and full import use the same file checksum and source row numbers.
+See the [import guide](database.md) and [validation record](wp2-validation.md). The persistent Docker database and the embedded run both held 6,362,620 payments and 9,073,900 accounts with zero rejections. Repeating the sample inserted zero new payments.
 
 ## WP3 · SQL and analytics
 
-- [ ] Write exploratory queries and document findings about time, type and imbalance.
-- [ ] Build account activity summaries and point-in-time rolling windows.
-- [ ] Investigate counterparties and bounded historical networks with joins and recursive CTEs.
-- [ ] Verify hand-calculated fixtures and test invariance to current and future rows.
-- [ ] Produce reproducible feature snapshots and versioned Parquet exports.
-- [ ] Compare plans before and after indexing, storage costs and comparable DuckDB workloads.
+- [x] Write exploratory queries and document findings about time, type and imbalance.
+- [x] Build account activity summaries and point-in-time rolling windows.
+- [x] Investigate counterparties and bounded historical networks with joins and recursive CTEs.
+- [x] Verify hand-calculated fixtures and test invariance to current and future rows.
+- [x] Produce reproducible feature snapshots and versioned Parquet exports.
+- [x] Compare plans before and after indexing, storage costs and comparable DuckDB workloads.
+
+[Feature guide](analytics.md) · [Validation record and benchmark](wp3-validation.md). The local Docker Compose run passed all 74 tests, the full export and CSV comparison, and both benchmark workloads at four sizes. With a fresh volume run `make wp2` first, then `make wp3`. Preserve the original CSV for the independent checks.
 
 ## WP4 · Machine learning
 
