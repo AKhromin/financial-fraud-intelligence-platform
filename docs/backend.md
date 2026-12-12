@@ -6,9 +6,9 @@ WP5 applies the frozen [WP4 research policy](model-card.md) to one payment at a 
 
 With Docker Desktop running, use `make wp5` in the project root. A fresh checkout needs the [full WP2 import, WP3 snapshot and WP4 training run](../README.md) first. Existing volumes retain their accounts, payments and labels. The credential helper adds a separate API password to an older local `.env`.
 
-The default model version is `wp4-911786e1f4bda9dd`. To use a different trusted local candidate, set `FFIP_MODEL_VERSION` to the exact version from the run's `policy.json` when running `make wp5` or `make api`. Selection uses the latest directory ending in that specific version. The loader verifies the native model digest, feature order, calibration and threshold. This local demonstration does not promote a model. Model approval belongs to WP6.
+Before the first deployment, `make wp5` and `make api` explicitly enable the WP5 demo. The default version is `wp4-911786e1f4bda9dd`. Set `FFIP_MODEL_VERSION` to a trusted candidate's exact version to select the latest matching local run. The loader verifies the native model digest, feature order, calibration and threshold. Once a [WP6 deployment](lifecycle.md) exists, it takes precedence. Use `make serve` to restart it. Match the offline verification pin to the deployed version when repeating the WP5 acceptance check.
 
-1. `make verify` builds the worker and checks images, applies `0004_scoring` to PostgreSQL and runs the demo and tests. Tests use a separate temporary database.
+1. `make verify` builds the worker and checks images, applies migrations through `0005_lifecycle` to PostgreSQL and runs the demo and tests. Tests use a separate temporary database.
 2. The offline `prepare-api` container verifies the WP3 snapshot fingerprint and copies only the pinned model and policy to `artifacts/wp5/model/`. It extracts just the step and source row into `artifacts/wp5/input/keys.parquet`. This keeps labels, precomputed features and offline predictions out of both runtime containers.
 3. The API starts on [127.0.0.1:8000](http://127.0.0.1:8000/docs). Set `FFIP_API_PORT` if the host port is busy. The replay container connects to `api:8000` over the Compose network. It has no database credentials. PostgreSQL publishes no host port.
 4. The worker sends all 865 payments from step 601 in order without a rate cap. A separate verification job checks the stored results against WP3 and WP4. See the [acceptance checks and measurements](wp5-validation.md).
@@ -38,7 +38,7 @@ The response includes a transaction ID, prediction ID, model version, calibrated
 | Route | Result |
 | --- | --- |
 | `GET /health` and `GET /ready` | Process health, then model, feature functions, prediction table and rule readiness |
-| `GET /api/v1/models/current` | Pinned policy with its input columns, calibration and threshold |
+| `GET /api/v1/models/current` | Pinned policy, deployment mode and experiment lineage when registered |
 | `POST /api/v1/transactions` | Score a manual submission in the `api` context |
 | `POST /api/v1/replay` | Score an imported payment using only its source row, step and expected model version |
 | `GET /api/v1/transactions` | Prediction history filtered by `step` and `context` |
@@ -46,7 +46,7 @@ The response includes a transaction ID, prediction ID, model version, calibrated
 | `GET /api/v1/alerts` | Alerts filtered by `status` and `context` |
 | `GET /api/v1/alerts/{id}` | Policy, model contributions, rule evidence and review history |
 | `PATCH /api/v1/alerts/{id}` | Change status and append a review in one transaction |
-| `GET /api/v1/metrics` | Counts across versions and contexts, open alerts and model latency percentiles |
+| `GET /api/v1/metrics` | Historical counts and inference latency plus recent scoring throughput, errors and database timings |
 
 Both lists accept `limit` from 1 to 100. Pass the returned `next_cursor` as `after` with the same filters until the cursor is null. The keys are prediction ID for the transaction list and alert ID for the queue. Error responses have `error.code` and `error.message`. The API returns 422 for invalid input, 404 for a missing record, 409 for conflicting facts or policy versions and 503 for an unavailable model or database.
 

@@ -2,7 +2,19 @@
 
 FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL computes historical activity using only completed hours. DuckDB verifies the Parquet snapshot. A reproducible Python pipeline compares fraud models and evaluates one frozen alert policy on later payments. A local FastAPI service replays payments through that policy, stores evidence and supports human review.
 
-**WP5 · Backend and replay** — [API and replay guide](docs/backend.md) · [Validation and timings](docs/wp5-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+**WP6 · Model lifecycle and monitoring** — [Registry and release guide](docs/lifecycle.md) · [Validation record](docs/wp6-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+
+## Track and monitor a model
+
+With Docker Desktop running and the WP2–WP4 inputs already on disk, run the following from the project root.
+
+```sh
+make wp6
+```
+
+This runs the WP5 checks and replay, starts [local MLflow](http://127.0.0.1:5001), revalidates the pinned candidate and records its data, code, parameters, evaluation and model files. It checks that all 865 step-601 predictions link to the experiment. The first monitoring report withholds outcomes. The second advances the simulated clock by 24 hours. Both reports are under `artifacts/wp6/monitoring/`.
+
+Registration leaves approval and deployment history unchanged. Follow the [release guide](docs/lifecycle.md) to review a candidate, promote it, roll back or train a new one. [Current policy](http://127.0.0.1:8000/api/v1/models/current) shows the active version, experiment and deployment mode. The WP5 demonstration remains available until the first approved deployment.
 
 ## Score and replay payments
 
@@ -110,9 +122,9 @@ Use a terminal in this directory with Git, Make, Python 3.10+ for the credential
 make start
 ```
 
-This initialises a local Git repository on `main` if needed. It generates three local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
+This initialises a local Git repository on `main` if needed. It generates four local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
 
-A successful run shows `0004_scoring (head)`, the following result and a passing test suite with no skipped integration tests.
+A successful run shows `0005_lifecycle (head)`, the following result and a passing test suite with no skipped integration tests.
 
 ```text
 Loaded 5 temporary rows. Before step 3: 2 transactions, 52.50 units.
@@ -155,7 +167,11 @@ flowchart TD
     Calibrate --> Freeze["Choose and freeze threshold"]
     Freeze --> Test["Held-out evaluation and TreeSHAP"]
     Demo -->|Temporary rows| DB
-    Freeze -->|Pinned policy and model| API["FastAPI scoring"]
+    Freeze -->|WP5 demo| API["FastAPI scoring"]
+    Test --> Registry["MLflow tracking and registry"]
+    Registry --> Approval["Review and approve a version"]
+    Approval -->|Verified deployment| API
+    DB -->|Predictions and delayed outcomes| Monitoring["Drift and performance reports"]
     Export -->|Step and source row only| Replay["Replay worker"]
     Replay -->|HTTP| API
     DB -->|Completed hours| API
@@ -169,9 +185,11 @@ The main PostgreSQL service uses a persistent volume. Checks run on a separate t
 | `staging` | Raw input, rejected records and post-transaction fields |
 | `core` | Accounts and facts available before a transaction completes |
 | `analytics` | Historical activity and point-in-time features |
-| `ml` | Isolated labels, model metadata and predictions |
+| `ml` | Isolated labels, model metadata, experiment links and predictions |
 | `fraud` | Rule evidence, alerts and investigations |
-| `audit` | Pipeline runs and recorded changes |
+| `audit` | Pipeline runs, alert reviews and model release history |
+
+The [fifth migration](migrations/versions/0005_lifecycle.py) adds the registry links and release history. MLflow stores its own metadata in the separate `ffip_mlflow` database and its files in the `mlartifacts` volume.
 
 ## Data and scope
 
@@ -181,6 +199,6 @@ PaySim is synthetic. Its fraud mechanisms are limited, steps only identify hours
 
 ## Development
 
-Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. It also replays four generated payments twice through the running API and checks for duplicates. The local `make verify` command never downgrades your database.
+Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. It also replays four generated payments twice, exercises MLflow registration and rollback with two test policies and checks partial label availability. The local `make verify` command never downgrades your database.
 
 Keep `.env`, database dumps, raw and processed datasets, trained models, row-level scores and local notes out of commits. The migration login can change schemas. The scoring service uses the separate restricted login `ffip_api`. Keep this setup local.

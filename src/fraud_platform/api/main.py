@@ -13,14 +13,16 @@ from fastapi import FastAPI, Query, Request, Response
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 from fraud_platform.api import repository, service
+from fraud_platform.api.operations import Operations
 from fraud_platform.api.schemas import Context, Page, Payment, ReplayKey, Review, Score, Status
 from fraud_platform.api.scoring import DEFAULT_VERSION, Model, ModelError
 from fraud_platform.config import database_url
+from fraud_platform.lifecycle.validation import load_release
 
 logger = logging.getLogger("uvicorn.error")
 type ItemID = Annotated[int, PathParam(ge=1, le=2**63 - 1)]
@@ -46,10 +48,12 @@ def error(status: int, code: str, message: str) -> JSONResponse:
 
 def create_app(engine: Engine | None = None, model: Model | None = None) -> FastAPI:
     owned = engine is None
+    operations = Operations()
+    release: dict[str, Any] | None = None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        nonlocal model, engine
+        nonlocal model, engine, release
         if engine is None:
             try:
                 engine = pool()
@@ -57,10 +61,21 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
                 logger.error('{"event":"database_configuration_invalid"}')
         if model is None:
             try:
-                model = Model.load(
-                    Path(os.getenv("FFIP_MODEL_DIR", "artifacts/wp5/model")),
-                    os.getenv("FFIP_MODEL_VERSION", DEFAULT_VERSION),
-                )
+                with database().connect() as db:
+                    release = repository.deployment(db)
+                if release:
+                    if not release["approver"]:
+                        raise ModelError("Unapproved deployment")
+                    version = release["model_version"]
+                    root = Path(os.getenv("FFIP_RELEASE_DIR", "artifacts/wp6/releases"))
+                    model = load_release(root / version, version, release["hashes"])
+                elif os.getenv("FFIP_RESEARCH_MODE") == "1":
+                    model = Model.load(
+                        Path(os.getenv("FFIP_MODEL_DIR", "artifacts/wp5/model")),
+                        os.getenv("FFIP_MODEL_VERSION", DEFAULT_VERSION),
+                    )
+                else:
+                    raise ModelError("No approved deployment")
             except Exception as exc:
                 logger.error(json.dumps({"event": "model_load_failed", "type": type(exc).__name__}))
         try:
@@ -87,6 +102,10 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
             raise ModelError("No verified model loaded")
         return model
 
+    def check_release(db: Connection) -> None:
+        if repository.deployment(db) != release:
+            raise ModelError("Deployment changed. Restart the API to load the approved release.")
+
     @app.middleware("http")
     async def log_request(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -97,6 +116,11 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
         except Exception as exc:
             logger.error(json.dumps({"event": "request_failed", "type": type(exc).__name__}))
             response = error(500, "internal_error", "Request failed")
+        if request.method == "POST" and request.url.path in {
+            "/api/v1/transactions",
+            "/api/v1/replay",
+        }:
+            operations.record(start, response.status_code, getattr(request.state, "db_ms", None))
         logger.info(
             json.dumps(
                 {
@@ -145,6 +169,7 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
     def ready() -> dict[str, str]:
         version = current().version
         with database().connect() as db:
+            check_release(db)
             db.execute(text("SELECT * FROM analytics.online_features(0)"))
             db.execute(text("SELECT * FROM core.replay_payment(0, 0)"))
             db.execute(text("SELECT prediction_id FROM ml.predictions LIMIT 0"))
@@ -156,22 +181,34 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
 
     @app.get("/api/v1/models/current")
     def policy() -> dict[str, Any]:
-        return {**current().metadata, "purpose": "local research only"}
+        candidate = current()
+        with database().connect() as db:
+            check_release(db)
+            lineage = repository.lineage(db, candidate.version)
+        return {
+            **candidate.metadata,
+            "purpose": "local research only",
+            "lineage": lineage,
+            "deployment": "approved" if release else "wp5_demo",
+        }
 
-    def submit(request: Payment | ReplayKey) -> Score:
+    def submit(request: Request, payment: Payment | ReplayKey) -> Score:
         candidate = current()
         with database().begin() as db:
-            return service.score(db, candidate, request)
+            start = perf_counter()
+            check_release(db)
+            request.state.db_ms = (perf_counter() - start) * 1000
+            return service.score(db, candidate, payment)
 
     @app.post("/api/v1/transactions")
-    def score(payment: Payment) -> Score:
+    def score(request: Request, payment: Payment) -> Score:
         """Score a new payment. Reusing its external ID requires identical facts."""
-        return submit(payment)
+        return submit(request, payment)
 
     @app.post("/api/v1/replay")
-    def replay(key: ReplayKey) -> Score:
+    def replay(request: Request, key: ReplayKey) -> Score:
         """Resolve one imported payment by exact step and source row."""
-        return submit(key)
+        return submit(request, key)
 
     @app.get("/api/v1/transactions")
     def transactions(
@@ -217,6 +254,10 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
     @app.get("/api/v1/metrics")
     def metrics() -> dict[str, Any]:
         with database().connect() as db:
-            return repository.metrics(db)
+            return {
+                **repository.metrics(db),
+                "operations": operations.snapshot(),
+                "model_version": current().version,
+            }
 
     return app

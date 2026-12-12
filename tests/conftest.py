@@ -58,3 +58,39 @@ def payment() -> dict[str, Any]:
         amount="25.00",
         origin_balance_before="100.00",
     )
+
+
+def trial(folder: Path, slope: float = 2.0) -> tuple[Model, dict[str, Any], dict[str, Any]]:
+    """A small, genuinely scored pair of policies for release and monitoring tests."""
+    from dataclasses import asdict
+
+    from fraud_platform.ml.metrics import Costs, evaluate, optimise
+    from fraud_platform.ml.scoring import write_json
+    from fraud_platform.monitoring.drift import distribution
+
+    tree = build_model(folder).policy.tree
+    x = np.zeros((100, len(ALL)), dtype=np.float32)
+    x[:, ALL.index("amount")] = np.linspace(0, 1, len(x))
+    x[:, ALL.index("type_PAYMENT")] = 1
+    y = (x[:, ALL.index("amount")] > 0.5).astype(np.int8)
+    calibration = Calibration(slope, 0.0)
+    probabilities = calibration.apply(tree.predict(x))
+    threshold = optimise(y, probabilities, Costs())
+    assert threshold is not None
+    version = Policy(tree, calibration, threshold).save(folder)
+    model = Model.load(folder, version)
+    metrics = evaluate(y, probabilities, threshold, Costs(), 10)
+    results = {
+        "version": version,
+        "selected": tree.candidate.name,
+        "settings": {"costs": asdict(Costs())},
+        "calibration": asdict(calibration),
+        "seed": 42,
+        "snapshot": {"source_sha256": "a" * 64, "parquet_sha256": "b" * 64, "version": "v1"},
+        "selection": {tree.candidate.name: {**metrics, "params": {"scale_pos_weight": 1.0}}},
+        "environment": {"fixture": "test"},
+        "threshold_period": {"policy": metrics},
+        "test": {"policy": metrics},
+    }
+    write_json(folder / "report.json", results)
+    return model, results, distribution(x, probabilities, threshold)

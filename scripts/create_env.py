@@ -4,24 +4,27 @@ import os
 import secrets
 from pathlib import Path
 
+PASSWORDS = ("POSTGRES_PASSWORD", "FFIP_DB_PASSWORD", "FFIP_API_PASSWORD", "FFIP_MLFLOW_PASSWORD")
+
 
 def create_env(path: Path) -> None:
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
-        # Upgrade a WP1–WP4 installation without rotating its database passwords.
+        # Never rotate existing passwords or invent missing credentials for an old volume.
         contents = path.read_text(encoding="utf-8")
-        if not any(
-            line.partition("=")[0].strip() == "FFIP_API_PASSWORD" for line in contents.splitlines()
-        ):
+        keys = {line.partition("=")[0].strip() for line in contents.splitlines()}
+        missing = [key for key in PASSWORDS[2:] if key not in keys]
+        if missing:
             with path.open("a", encoding="utf-8") as env:
                 if contents and not contents.endswith("\n"):
                     env.write("\n")
-                env.write(f"FFIP_API_PASSWORD={secrets.token_hex(32)}\n")
+                for key in missing:
+                    env.write(f"{key}={secrets.token_hex(32)}\n")
         return
 
     with os.fdopen(fd, "w", encoding="utf-8") as env:
-        for key in ("POSTGRES_PASSWORD", "FFIP_DB_PASSWORD", "FFIP_API_PASSWORD"):
+        for key in PASSWORDS:
             env.write(f"{key}={secrets.token_hex(32)}\n")
 
 

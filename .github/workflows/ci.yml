@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       COMPOSE_PROJECT_NAME: ffip-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -25,19 +25,34 @@ jobs:
           docker compose run --rm checks pytest -p no:cacheprovider -m integration
       - name: Replay four synthetic payments twice through the running API
         run: |
-          mkdir -p artifacts/wp5/replay
+          mkdir -p artifacts/wp5/replay artifacts/wp6/releases
           docker compose run --rm --no-deps --user "$(id -u):$(id -g)" \
             -e FFIP_DB_HOST=postgres -e FFIP_CI_FIXTURE=1 \
             -v "$PWD/artifacts/wp5:/app/artifacts/wp5" checks python tests/compose_smoke.py
           FFIP_MODEL_VERSION="$(jq -er .version artifacts/wp5/model/policy.json)"
           export FFIP_MODEL_VERSION
-          docker compose up --no-deps --detach --wait api
+          FFIP_RESEARCH_MODE=1 docker compose up --no-deps --detach --wait api
           for pass in 1 2; do
             make replay REPLAY_ARGS="--start-step 1 --end-step 3 --restart"
             curl -fsS http://127.0.0.1:8000/api/v1/metrics | \
               jq -e '.transactions == 4 and .predictions == 4 and .alerts == 4'
           done
           jq -e '.reused == 4 and .new_predictions == 0' artifacts/wp5/replay/*.report.json
+      - name: Register two test policies, check approval, restore the first and monitor replay
+        run: |
+          make tracking
+          docker compose run --rm --no-deps --user "$(id -u):$(id -g)" \
+            -e FFIP_DB_HOST=postgres -e FFIP_CI_FIXTURE=1 -e FFIP_GIT_COMMIT="$(git rev-parse HEAD)" \
+            -v "$PWD/artifacts/wp6:/app/artifacts/wp6" checks python tests/registry_smoke.py
+          expected="$(cat artifacts/wp6/expected.txt)"
+          docker compose up --no-deps --detach --force-recreate --wait api
+          curl -fsS http://127.0.0.1:8000/api/v1/models/current | \
+            jq -e --arg id "$expected" '.version == $id and .deployment == "approved" and .lineage.run_id'
+          make replay REPLAY_ARGS="--start-step 1 --end-step 3 --restart"
+          docker compose run --rm --no-deps --user "$(id -u):$(id -g)" lifecycle \
+            monitor --version "$expected" --start 1 --end 3 --as-of 25
+          jq -e '.labelled == 2 and .pending == 2 and .operations.requests == 4' \
+            artifacts/wp6/monitoring/*.json
       - name: Remove only the CI project and its temporary volume
         if: always()
         run: docker compose --profile jobs down --volumes --remove-orphans

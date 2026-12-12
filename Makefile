@@ -5,8 +5,18 @@
 .PHONY: wp3 analytics features check-features benchmark
 .PHONY: wp4 wp4-profile train
 .PHONY: wp5 api replay check-replay
+.PHONY: wp6 tracking register train-register approve promote rollback serve monitor
 
 help:
+	@echo "make wp6      Check WP5, register its candidate and monitor delayed outcomes"
+	@echo "make tracking Start the local MLflow server with isolated PostgreSQL metadata"
+	@echo "make register Verify and register the pinned WP4 policy without deploying it"
+	@echo "make train-register  Train and evaluate a new candidate with optional TRAIN_ARGS"
+	@echo "make approve  Review a registered VERSION with a named REVIEWER"
+	@echo "make promote  Deploy an approved VERSION with a named REVIEWER"
+	@echo "make rollback Restore the previous approved deployment with a named REVIEWER"
+	@echo "make serve    Restart the API with its approved deployment"
+	@echo "make monitor  Report drift, service health and outcomes using MONITOR_ARGS"
 	@echo "make wp5      Verify the stack, serve WP4, replay step 601 and check stored predictions"
 	@echo "make api      Prepare the pinned model and serve the local research API"
 	@echo "make replay   Resume the replay worker with optional REPLAY_ARGS"
@@ -158,21 +168,53 @@ wp4: check
 AS_CALLER = docker compose run --rm --user "$$(id -u):$$(id -g)"
 
 define start_api
-	mkdir -p artifacts/wp5/replay
+	mkdir -p artifacts/wp5/replay artifacts/wp6/releases
 	$(AS_CALLER) prepare-api
-	docker compose up --detach --no-deps --force-recreate --wait api
+	FFIP_RESEARCH_MODE=1 docker compose up --detach --no-deps --force-recreate --wait api
 endef
 
 api: migrate
 	$(start_api)
 
 replay:
-	$(AS_CALLER) replay $(REPLAY_ARGS)
+	$(AS_CALLER) --no-deps replay $(REPLAY_ARGS)
 
 check-replay:
 	$(AS_CALLER) verify-replay
 
 wp5: verify
 	$(start_api)
-	$(AS_CALLER) replay --start-step 601 --end-step 601 --restart --transactions-per-second 0 --output artifacts/wp5/replay/acceptance
+	$(AS_CALLER) --no-deps replay --start-step 601 --end-step 601 --restart --transactions-per-second 0 --output artifacts/wp5/replay/acceptance
 	@$(MAKE) check-replay
+
+tracking: up
+	docker compose exec -T postgres psql -X -U postgres -d ffip < docker/mlflow.sql
+	docker compose up --build --detach --wait mlflow || { \
+		docker compose logs --no-color --tail 80 mlflow; exit 1; \
+	}
+
+LIFECYCLE = $(AS_CALLER) --no-deps lifecycle
+REVISION = FFIP_GIT_COMMIT="$$(git rev-parse HEAD)" FFIP_GIT_DIRTY="$$(test -z "$$(git status --porcelain)" && echo 0 || echo 1)"
+
+register train-register: verify tracking
+	mkdir -p artifacts/wp4 artifacts/wp6/releases
+	$(REVISION) $(LIFECYCLE) register $(if $(filter train-register,$@),--train $(TRAIN_ARGS))
+
+approve promote rollback: verify tracking
+	@test -n "$(REVIEWER)" || { echo 'Specify REVIEWER for this action'; exit 1; }
+	$(LIFECYCLE) $@ --actor "$(REVIEWER)" $(if $(filter-out rollback,$@),--version "$(VERSION)")
+	$(if $(filter-out approve,$@),docker compose up --detach --no-deps --force-recreate --wait api)
+
+serve: migrate
+	docker compose up --detach --no-deps --force-recreate --wait api
+
+monitor: migrate
+	mkdir -p artifacts/wp6/monitoring
+	$(LIFECYCLE) monitor $(MONITOR_ARGS)
+
+# Never approve or promote as part of a validation run.
+wp6: wp5 tracking
+	mkdir -p artifacts/wp6/monitoring
+	$(REVISION) $(LIFECYCLE) register
+	$(LIFECYCLE) monitor --as-of 601 --verify-step-601
+	$(LIFECYCLE) monitor --as-of 625 --verify-step-601

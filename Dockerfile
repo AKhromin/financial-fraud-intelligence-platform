@@ -1,5 +1,13 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM python:3.12-slim-bookworm AS tracking
+RUN pip install --no-cache-dir mlflow==3.18.1 psycopg2-binary==2.9.11 \
+    && mkdir -p /srv/mlflow/artifacts && chown -R 10001:10001 /srv/mlflow
+WORKDIR /srv/mlflow
+ENV HOME=/srv/mlflow MLFLOW_DISABLE_TELEMETRY=true
+USER 10001:10001
+ENTRYPOINT ["mlflow", "server"]
+
 FROM python:3.12-slim-bookworm AS python
 WORKDIR /app
 # OpenMP runtime for the native CPU boosters on both amd64 and arm64.
@@ -33,5 +41,6 @@ FROM python AS worker
 COPY --from=build /app/.venv/ .venv/
 COPY --from=build /app/migrations/ migrations/
 COPY --from=build /app/alembic.ini ./
+COPY --from=build /app/uv.lock ./
 USER 10001:10001
 CMD ["python", "-m", "fraud_platform.demo"]

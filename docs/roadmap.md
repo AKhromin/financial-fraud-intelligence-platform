@@ -1,6 +1,6 @@
 # FFIP progress tracker
 
-**WP1–WP5 verified locally · Next up is WP6 model lifecycle and monitoring**
+**WP1–WP6 verified locally · WP6 registry and rollback checks in GitHub Actions pending**
 Last local review · 12 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
@@ -62,12 +62,14 @@ See the [import guide](database.md) and [validation record](wp2-validation.md). 
 
 ## WP6 · Model lifecycle and monitoring
 
-- [ ] Set up MLflow with separate metadata storage and credentials.
-- [ ] Track variables, data versions, parameters, code, artefacts and metrics.
-- [ ] Register candidates after reproducible training and evaluation.
-- [ ] Require approval and verify integrity, schema and quality before deployment.
-- [ ] Exercise rollback to a previous approved version.
-- [ ] Monitor drift, operational metrics and performance after delayed labels arrive.
+- [x] Set up MLflow with separate metadata storage and credentials.
+- [x] Track variables, data versions, parameters, code, artefacts and metrics.
+- [x] Register candidates after reproducible training and evaluation.
+- [x] Require approval and verify integrity, schema and quality before deployment.
+- [x] Exercise rollback to a previous approved version.
+- [x] Monitor drift, operational metrics and performance after delayed labels arrive.
+
+[Registry and release guide](lifecycle.md) · [Validation record](wp6-validation.md). The local `make wp6` run passed all 138 tests, registered version 1 in MLflow and linked all 865 stored predictions to the run. The two reports verified that outcomes became available after 24 simulated hours. Approval and deployment were unchanged. GitHub Actions separately tests approval, promotion and rollback in a disposable project.
 
 ## WP7 · Investigations
 

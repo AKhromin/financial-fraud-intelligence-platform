@@ -34,6 +34,9 @@ def test_offline_sql_needs_no_credentials(monkeypatch: pytest.MonkeyPatch) -> No
     assert "CREATE TABLE ml.predictions" in ddl
     assert "CREATE TABLE fraud.rule_hits" in ddl
     assert "CREATE TABLE audit.alert_reviews" in ddl
+    assert "CREATE TABLE ml.candidates" in ddl
+    assert "CREATE VIEW ml.current_deployment" in ddl
+    assert "CREATE TABLE audit.model_actions" in ddl
     features = ddl.split("CREATE VIEW analytics.features_v1 AS", 1)[1].split(";", 1)[0]
     assert "RANGE BETWEEN 168 PRECEDING AND 1 PRECEDING" in features
     for forbidden in ("ml.", "staging.", "is_fraud", "is_flagged_fraud"):
@@ -45,7 +48,8 @@ def test_downgrade_does_not_cascade() -> None:
     command.downgrade(Config("alembic.ini", output_buffer=sql), "head:base", sql=True)
     ddl = sql.getvalue()
     assert "CASCADE" not in ddl.upper()
-    assert ddl.index("Refusing to drop populated WP5 tables") < ddl.index("DROP TABLE")
+    assert ddl.index("Refusing to drop registered WP6 models") < ddl.index("DROP TABLE")
+    assert ddl.index("Refusing to drop populated WP5 tables") < ddl.index("DROP TABLE fraud.alerts")
     assert ddl.index("Refusing to drop populated WP2 tables") < ddl.index(
         "DROP TABLE ml.transaction_labels"
     )

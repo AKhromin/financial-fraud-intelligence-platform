@@ -42,6 +42,8 @@ def test_runtime_access_is_limited(engine: Engine) -> None:
         for table in (
             "staging.paysim_transactions",
             "ml.transaction_labels",
+            "ml.candidates",
+            "audit.model_actions",
             "audit.pipeline_runs",
             "core.transactions",
             "core.accounts",
@@ -49,7 +51,13 @@ def test_runtime_access_is_limited(engine: Engine) -> None:
         ):
             with pytest.raises(ProgrammingError), db.begin_nested():
                 db.execute(text(f"SELECT * FROM {table} LIMIT 0"))
-        for table in ("fraud.rules", "ml.predictions", "core.scoring_transactions"):
+        for table in (
+            "fraud.rules",
+            "ml.predictions",
+            "core.scoring_transactions",
+            "audit.model_actions",
+            "ml.candidates",
+        ):
             with pytest.raises(ProgrammingError), db.begin_nested():
                 db.execute(text(f"DELETE FROM {table} WHERE false"))
 
@@ -167,6 +175,11 @@ def test_scoring_review_and_atomic_failure(
                 final = (await client.get(f"{tx}?after={page['next_cursor']}")).json()
                 assert final["items"][0]["prediction_id"] == second["prediction_id"]
                 assert final["next_cursor"] is None
-                assert (await client.get("/api/v1/metrics")).json()["predictions"] == 2
+                metrics = (await client.get("/api/v1/metrics")).json()
+                assert metrics["predictions"] == 2
+                assert metrics["operations"]["requests"] == 5
+                assert metrics["operations"]["errors"] == 2
+                assert metrics["operations"]["server_errors"] == 1
+                assert metrics["operations"]["database_ms"]["p95"] >= 0
 
         asyncio.run(exercise())
