@@ -14,7 +14,7 @@ x-job: &job
 
 x-postgres: &database
   image: postgres:17-bookworm
-  environment:
+  environment: &db_env
     POSTGRES_DB: ffip
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials with make env}
     FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
@@ -37,6 +37,9 @@ x-postgres: &database
 services:
   postgres:
     <<: *database
+    environment:
+      <<: *db_env
+      FFIP_MLFLOW_PASSWORD: ${FFIP_MLFLOW_PASSWORD:?Generate local credentials with make env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - &bootstrap ./docker/bootstrap.sql:/docker-entrypoint-initdb.d/01-ffip.sql:ro
@@ -114,10 +117,12 @@ services:
     ports: ["127.0.0.1:${FFIP_API_PORT:-8000}:8000"]
     environment:
       <<: *model
+      FFIP_RESEARCH_MODE: ${FFIP_RESEARCH_MODE:-0}
       FFIP_DB_HOST: postgres
       FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
     volumes:
       - ./artifacts/wp5/model:/app/artifacts/wp5/model:ro
+      - ./artifacts/wp6/releases:/app/artifacts/wp6/releases:ro
     command: ["uvicorn", "fraud_platform.api.main:create_app", "--factory",
               "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     healthcheck:
@@ -161,6 +166,49 @@ services:
       - ./artifacts/wp5/replay:/app/artifacts/wp5/replay:ro
     command: ["python", "-m", "fraud_platform.replay.verify"]
 
+  mlflow:
+    profiles: ["jobs"]
+    build:
+      context: .
+      target: tracking
+    depends_on: *ready
+    networks: [private, tracking]
+    ports: ["127.0.0.1:${FFIP_MLFLOW_PORT:-5001}:5000"]
+    environment:
+      PGPASSWORD: ${FFIP_MLFLOW_PASSWORD:?Generate local credentials with make env}
+    command: [
+      "--host", "0.0.0.0", "--port", "5000", "--workers", "1",
+      "--allowed-hosts", "mlflow:5000,127.0.0.1:*,localhost:*",
+      "--backend-store-uri", "postgresql+psycopg2://ffip_mlflow@postgres:5432/ffip_mlflow",
+      "--serve-artifacts", "--artifacts-destination", "/srv/mlflow/artifacts"
+    ]
+    volumes:
+      - mlartifacts:/srv/mlflow/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 5s
+      timeout: 6s
+      start_period: 30s
+      retries: 15
+
+  lifecycle:
+    <<: *job
+    image: *worker_image
+    pull_policy: never
+    environment:
+      <<: [*connection, *model]
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      FFIP_API_URL: http://api:8000
+      FFIP_GIT_COMMIT: ${FFIP_GIT_COMMIT:-}
+      FFIP_GIT_DIRTY: ${FFIP_GIT_DIRTY:-1}
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/processed:/app/data/processed:ro
+      - ./artifacts/wp4:/app/artifacts/wp4
+      - ./artifacts/wp6:/app/artifacts/wp6
+    entrypoint: ["python", "-m", "fraud_platform.lifecycle"]
+    command: []
+
   checks:
     <<: *job
     build:
@@ -177,8 +225,10 @@ services:
 
 networks:
   web:
+  tracking:
   private:
     internal: true
 
 volumes:
   pgdata:
+  mlartifacts:

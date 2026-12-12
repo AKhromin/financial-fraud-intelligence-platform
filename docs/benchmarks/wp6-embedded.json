@@ -1,0 +1,355 @@
+{
+  "date": "2026-12-12",
+  "environment": {
+    "host": "macOS arm64",
+    "python": "3.12.13",
+    "database": "PGlite PostgreSQL 17.5, in memory",
+    "api": "FastAPI TestClient, in process",
+    "tracking": "httpx MockTransport, simulated MLflow REST responses",
+    "full_compose_run": false,
+    "database_rows": 4138
+  },
+  "policies": [
+    {
+      "version": "wp4-911786e1f4bda9dd",
+      "rounds": 120,
+      "selected": "lightgbm_full_undersampled",
+      "threshold": 0.3322339043399179,
+      "held_out_rows": 103573
+    },
+    {
+      "version": "wp4-e5a73285b491a97b",
+      "rounds": 80,
+      "selected": "lightgbm_full_undersampled",
+      "threshold": 0.6550416338429554,
+      "held_out_rows": 103573
+    }
+  ],
+  "actions": [
+    [
+      "approve",
+      "wp4-911786e1f4bda9dd"
+    ],
+    [
+      "promote",
+      "wp4-911786e1f4bda9dd"
+    ],
+    [
+      "approve",
+      "wp4-e5a73285b491a97b"
+    ],
+    [
+      "promote",
+      "wp4-e5a73285b491a97b"
+    ],
+    [
+      "rollback",
+      "wp4-911786e1f4bda9dd"
+    ]
+  ],
+  "predictions_linked": 865,
+  "maturity": [
+    {
+      "window": {
+        "start": 601,
+        "end": 601,
+        "as_of": 601,
+        "delay": 24
+      },
+      "labelled": 0,
+      "pending": 865
+    },
+    {
+      "window": {
+        "start": 601,
+        "end": 601,
+        "as_of": 624,
+        "delay": 24
+      },
+      "labelled": 0,
+      "pending": 865
+    },
+    {
+      "window": {
+        "start": 601,
+        "end": 601,
+        "as_of": 625,
+        "delay": 24
+      },
+      "labelled": 865,
+      "pending": 0
+    }
+  ],
+  "monitoring": {
+    "model_version": "wp4-911786e1f4bda9dd",
+    "window": {
+      "start": 601,
+      "end": 601,
+      "as_of": 625,
+      "delay": 24
+    },
+    "label_cutoff": 601,
+    "labelled": 865,
+    "pending": 0,
+    "reference": {
+      "rows": 90562,
+      "edges": {
+        "amount": [
+          100,
+          1000,
+          10000,
+          100000,
+          500000,
+          1000000
+        ],
+        "probability": [
+          0.001,
+          0.01,
+          0.05,
+          0.2,
+          0.5,
+          0.8,
+          0.99
+        ],
+        "outgoing_count_24h": [
+          1,
+          2,
+          5,
+          10
+        ],
+        "recipient_incoming_count_24h": [
+          1,
+          2,
+          5,
+          10,
+          50
+        ]
+      },
+      "types": [
+        "CASH_IN",
+        "CASH_OUT",
+        "DEBIT",
+        "PAYMENT",
+        "TRANSFER"
+      ],
+      "alert_rate": 0.005741922660718624,
+      "histograms": {
+        "amount": [
+          251,
+          2248,
+          19024,
+          29634,
+          35068,
+          2851,
+          1486,
+          0
+        ],
+        "probability": [
+          90040,
+          2,
+          0,
+          0,
+          1,
+          1,
+          5,
+          513,
+          0
+        ],
+        "transaction_type": [
+          20505,
+          29730,
+          687,
+          31193,
+          8447
+        ],
+        "outgoing_count_24h": [
+          90558,
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "recipient_incoming_count_24h": [
+          87756,
+          2737,
+          69,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "observed": {
+      "rows": 865,
+      "alert_rate": 0.011560693641618497,
+      "histograms": {
+        "amount": [
+          6,
+          75,
+          370,
+          200,
+          182,
+          23,
+          9,
+          0
+        ],
+        "outgoing_count_24h": [
+          865,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "recipient_incoming_count_24h": [
+          841,
+          24,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "probability": [
+          855,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        "transaction_type": [
+          145,
+          92,
+          42,
+          499,
+          87
+        ]
+      },
+      "edges": {
+        "amount": [
+          100,
+          1000,
+          10000,
+          100000,
+          500000,
+          1000000
+        ],
+        "outgoing_count_24h": [
+          1,
+          2,
+          5,
+          10
+        ],
+        "recipient_incoming_count_24h": [
+          1,
+          2,
+          5,
+          10,
+          50
+        ],
+        "probability": [
+          0.001,
+          0.01,
+          0.05,
+          0.2,
+          0.5,
+          0.8,
+          0.99
+        ]
+      },
+      "types": [
+        "CASH_IN",
+        "CASH_OUT",
+        "DEBIT",
+        "PAYMENT",
+        "TRANSFER"
+      ]
+    },
+    "total_variation": {
+      "amount": 0.28372689587805777,
+      "outgoing_count_24h": 4.416863585167096e-05,
+      "recipient_incoming_count_24h": 0.003238633310070342,
+      "probability": 0.00589606609364033,
+      "transaction_type": 0.28071441619594945
+    },
+    "alert_rate_change": 0.005818770980899873,
+    "performance": {
+      "threshold": 0.3322339043399179,
+      "alerts": 10,
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "tn": 855,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "cost": 0,
+      "cost_per_payment": 0.0,
+      "rows": 865,
+      "positives": 10,
+      "rate": 0.011560693641618497,
+      "average_precision": 0.9999999999999999,
+      "roc_auc": 1.0,
+      "k": 100,
+      "precision_at_k": 0.1,
+      "recall_at_k": 1.0,
+      "brier": 1.3785609090187946e-07,
+      "log_loss": 2.8114324377623868e-05,
+      "reliability": [
+        {
+          "bin": 0,
+          "rows": 855,
+          "predicted": 2.9110903460676655e-07,
+          "observed": 0.0
+        },
+        {
+          "bin": 9,
+          "rows": 10,
+          "predicted": 0.9975989900233222,
+          "observed": 1.0
+        }
+      ]
+    },
+    "model_ms": {
+      "median": 0.10979198850691319,
+      "p95": 0.15460839786101133
+    },
+    "operations": {
+      "requests": 865,
+      "errors": 0,
+      "server_errors": 0,
+      "error_rate": 0.0,
+      "elapsed_seconds": 6.778847791996668,
+      "requests_per_second": 127.60280604341753,
+      "request_ms": {
+        "median": 6.586167000932619,
+        "p95": 8.762707991991192
+      },
+      "database_ms": {
+        "median": 0.3365840093465522,
+        "p95": 0.5225829954724759
+      }
+    },
+    "limits": {
+      "max_drift": 0.1,
+      "max_alert_change": 0.02,
+      "min_recall": 0.9,
+      "max_brier": 0.01,
+      "max_error_rate": 0.01,
+      "max_request_ms": 250.0,
+      "max_database_ms": 50.0,
+      "min_throughput": 0.0
+    },
+    "warnings": [
+      "drift.amount",
+      "drift.transaction_type"
+    ]
+  }
+}

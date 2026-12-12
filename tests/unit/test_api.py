@@ -151,3 +151,61 @@ def test_explicit_failures_and_openapi(
             assert (await client.get("/unknown")).json()["error"]["code"] == "http_error"
 
     asyncio.run(scenario())
+
+
+def test_approved_startup_is_pinned_and_never_falls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from unittest.mock import MagicMock
+
+    from conftest import trial
+    from sqlalchemy import Engine
+
+    from fraud_platform.api import repository
+    from fraud_platform.ingestion.validation import checksum
+
+    model, _, _ = trial(tmp_path)
+    folder = tmp_path / model.version
+    folder.mkdir()
+    for file in ("model.txt", "policy.json"):
+        (folder / file).write_bytes((tmp_path / file).read_bytes())
+    hashes = {f"model/{file}": checksum(folder / file) for file in ("model.txt", "policy.json")}
+    record: dict[str, Any] = {
+        "model_version": model.version,
+        "approver": "test",
+        "action_id": 1,
+        "hashes": hashes,
+    }
+    monkeypatch.setenv("FFIP_RELEASE_DIR", str(tmp_path))
+    monkeypatch.setenv("FFIP_MODEL_DIR", str(tmp_path))
+    monkeypatch.setenv("FFIP_MODEL_VERSION", model.version)
+    monkeypatch.delenv("FFIP_RESEARCH_MODE", raising=False)
+    monkeypatch.setattr(repository, "deployment", lambda _: dict(record) if record else None)
+    monkeypatch.setattr(repository, "lineage", lambda *_: {"registry_version": 7})
+
+    async def check(expected: int) -> None:
+        app = create_app(engine=MagicMock(spec=Engine))
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://api"
+            ) as client,
+        ):
+            path = "/api/v1/models/current"
+            result = await client.get(path)
+            assert result.status_code == expected
+            if expected == 200:
+                assert result.json()["deployment"] == "approved"
+                record["action_id"] += 1
+                assert (await client.get(path)).status_code == 503
+
+    asyncio.run(check(200))
+    record["approver"] = None
+    asyncio.run(check(503))
+    record["approver"] = "test"
+    monkeypatch.setenv("FFIP_RESEARCH_MODE", "1")
+    (folder / "policy.json").write_text("{}")
+    asyncio.run(check(503))
+    record.clear()
+    monkeypatch.delenv("FFIP_RESEARCH_MODE")
+    asyncio.run(check(503))

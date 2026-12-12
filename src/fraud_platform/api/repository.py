@@ -22,6 +22,23 @@ def snapshot(value: object) -> str:
     return json.dumps(value, default=str, allow_nan=False)
 
 
+def deployment(db: Connection) -> dict[str, Any] | None:
+    row = db.execute(text("SELECT * FROM ml.current_deployment")).mappings().one_or_none()
+    return dict(row) if row else None
+
+
+def lineage(db: Connection, version: str) -> dict[str, Any] | None:
+    row = (
+        db.execute(
+            text("SELECT * FROM ml.model_lineage WHERE model_version = :version"),
+            {"version": version},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return dict(row) if row else None
+
+
 def rules(db: Connection) -> list[Rule]:
     rows = db.execute(
         text("""
@@ -240,7 +257,7 @@ def detail(db: Connection, item_id: int, *, alert: bool) -> dict[str, Any]:
         SUMMARY
         + """,
         s.origin_balance_before, s.destination_balance_before,
-        p.features, p.rule_versions, a.explanation, m.policy,
+        p.features, p.rule_versions, a.explanation, m.policy, to_jsonb(l) AS lineage,
         ARRAY(SELECT jsonb_build_object(
             'rule_id', h.rule_id, 'version', h.version, 'evidence', h.evidence,
             'description', r.description, 'severity', r.severity, 'detected_at', h.detected_at)
@@ -252,6 +269,7 @@ def detail(db: Connection, item_id: int, *, alert: bool) -> dict[str, Any]:
         + JOINS
         + """
         JOIN ml.model_versions m ON m.model_version = p.model_version
+        LEFT JOIN ml.model_lineage l ON l.model_version = p.model_version
         WHERE """
         + condition
         + " ORDER BY p.prediction_id DESC LIMIT 1"
