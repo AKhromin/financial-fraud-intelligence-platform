@@ -6,8 +6,13 @@
 .PHONY: wp4 wp4-profile train
 .PHONY: wp5 api replay check-replay
 .PHONY: wp6 tracking register train-register approve promote rollback serve monitor
+.PHONY: wp7 dashboard frontend check-dashboard
 
 help:
+	@echo "make wp7      Check the replay and start the analyst dashboard"
+	@echo "make dashboard  Start the API and dashboard without replaying payments"
+	@echo "make frontend   Rebuild the dashboard for an already running API"
+	@echo "make check-dashboard  Read-only checks via the dashboard proxy"
 	@echo "make wp6      Check WP5, register its candidate and monitor delayed outcomes"
 	@echo "make tracking Start the local MLflow server with isolated PostgreSQL metadata"
 	@echo "make register Verify and register the pinned WP4 policy without deploying it"
@@ -168,7 +173,7 @@ wp4: check
 AS_CALLER = docker compose run --rm --user "$$(id -u):$$(id -g)"
 
 define start_api
-	mkdir -p artifacts/wp5/replay artifacts/wp6/releases
+	mkdir -p artifacts/wp5/replay artifacts/wp6/releases artifacts/wp6/monitoring
 	$(AS_CALLER) prepare-api
 	FFIP_RESEARCH_MODE=1 docker compose up --detach --no-deps --force-recreate --wait api
 endef
@@ -218,3 +223,21 @@ wp6: wp5 tracking
 	$(REVISION) $(LIFECYCLE) register
 	$(LIFECYCLE) monitor --as-of 601 --verify-step-601
 	$(LIFECYCLE) monitor --as-of 625 --verify-step-601
+
+# The API was already started with the selected deployment or explicit research mode.
+# Avoid recreating it with a different environment when building the web UI.
+frontend:
+	docker compose up --build --detach --no-deps --wait frontend || { \
+		docker compose logs --no-color --tail 60 frontend; exit 1; \
+	}
+	@echo "Dashboard on http://127.0.0.1:$${FFIP_DASHBOARD_PORT:-3000}"
+
+dashboard: api
+	@$(MAKE) frontend
+
+check-dashboard:
+	python3 scripts/check_dashboard.py
+
+wp7: wp5
+	@$(MAKE) frontend
+	@$(MAKE) check-dashboard

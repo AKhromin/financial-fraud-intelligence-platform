@@ -123,6 +123,7 @@ services:
     volumes:
       - ./artifacts/wp5/model:/app/artifacts/wp5/model:ro
       - ./artifacts/wp6/releases:/app/artifacts/wp6/releases:ro
+      - ./artifacts/wp6/monitoring:/app/artifacts/wp6/monitoring:ro
     command: ["uvicorn", "fraud_platform.api.main:create_app", "--factory",
               "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     healthcheck:
@@ -136,6 +137,21 @@ services:
       start_period: 20s
       retries: 5
     mem_limit: 1g
+
+  frontend:
+    profiles: ["jobs"]
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [web]
+    ports: ["127.0.0.1:${FFIP_DASHBOARD_PORT:-3000}:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ready | grep -q model_version"]
+      interval: 5s
+      timeout: 6s
+      retries: 8
+      start_period: 5s
 
   replay:
     profiles: ["jobs"]

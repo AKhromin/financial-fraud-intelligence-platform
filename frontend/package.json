@@ -1,0 +1,22 @@
+{
+  "name": "ffip-investigations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/main.tsx --bundle --minify --outdir=dist --target=es2022 && cp index.html dist/",
+    "test": "esbuild tests/dashboard.test.jsx --jsx=automatic --bundle --platform=node --external:react --external:react-dom --outfile=build/dashboard.test.cjs && node --test build/dashboard.test.cjs"
+  },
+  "dependencies": {
+    "d3-shape": "3.2.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/d3-shape": "3.1.8",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

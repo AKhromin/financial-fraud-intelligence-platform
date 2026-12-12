@@ -37,6 +37,12 @@ def test_offline_sql_needs_no_credentials(monkeypatch: pytest.MonkeyPatch) -> No
     assert "CREATE TABLE ml.candidates" in ddl
     assert "CREATE VIEW ml.current_deployment" in ddl
     assert "CREATE TABLE audit.model_actions" in ddl
+    for name in ("investigation_cases", "case_status_history", "case_alerts", "case_evidence"):
+        assert f"CREATE TABLE fraud.{name}" in ddl
+    history = ddl.split("CREATE FUNCTION analytics.investigation_activity", 1)[1]
+    assert history.count("SECURITY DEFINER SET search_path = pg_catalog, pg_temp") == 2
+    assert "CREATE FUNCTION analytics.investigation_network" in history
+    assert "ml.transaction_labels" not in history and "staging." not in history
     features = ddl.split("CREATE VIEW analytics.features_v1 AS", 1)[1].split(";", 1)[0]
     assert "RANGE BETWEEN 168 PRECEDING AND 1 PRECEDING" in features
     for forbidden in ("ml.", "staging.", "is_fraud", "is_flagged_fraud"):
@@ -48,7 +54,9 @@ def test_downgrade_does_not_cascade() -> None:
     command.downgrade(Config("alembic.ini", output_buffer=sql), "head:base", sql=True)
     ddl = sql.getvalue()
     assert "CASCADE" not in ddl.upper()
-    assert ddl.index("Refusing to drop registered WP6 models") < ddl.index("DROP TABLE")
+    assert ddl.index("Refusing to drop recorded WP7 investigations") < ddl.index("DROP TABLE")
+    assert ddl.index("Refusing to drop registered WP6 models") < ddl.index("DROP TABLE ml.")
+    assert ddl.index("DROP TABLE fraud.case_alerts") < ddl.index("DROP TABLE fraud.alerts")
     assert ddl.index("Refusing to drop populated WP5 tables") < ddl.index("DROP TABLE fraud.alerts")
     assert ddl.index("Refusing to drop populated WP2 tables") < ddl.index(
         "DROP TABLE ml.transaction_labels"

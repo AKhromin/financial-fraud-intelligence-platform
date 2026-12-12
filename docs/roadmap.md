@@ -1,6 +1,6 @@
 # FFIP progress tracker
 
-**WP1–WP6 verified locally · WP6 registry and rollback checks in GitHub Actions pending**
+**WP1–WP7 verified locally · WP8 next**
 Last local review · 12 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
@@ -73,11 +73,13 @@ See the [import guide](database.md) and [validation record](wp2-validation.md). 
 
 ## WP7 · Investigations
 
-- [ ] Connect a React and TypeScript overview and transaction explorer to the API.
-- [ ] Build a risk-prioritised alert queue and show model contributions and rule evidence.
-- [ ] Add account history and bounded point-in-time network analysis.
-- [ ] Visualise related accounts and label limitations of inferred relationships.
-- [ ] Support case creation, evidence, review outcomes and status history.
+- [x] Connect a React and TypeScript overview and transaction explorer to the API.
+- [x] Build a risk-prioritised alert queue and show model contributions and rule evidence.
+- [x] Add account history and bounded point-in-time network analysis.
+- [x] Visualise related accounts and label limitations of inferred relationships.
+- [x] Support case creation, evidence, review outcomes and status history.
+
+[Dashboard and case guide](investigations.md) · [Validation record](wp7-validation.md). The local `make wp7` run passed 160 Python tests and five frontend tests. The replay reused all 865 step-601 predictions and verified 10 alerts. All six [dashboard](http://127.0.0.1:3000) tabs loaded, including the account history and payment network linked from the highest-risk alert. Separate tests exercised alert review, evidence capture, case updates and conflicting edits in a disposable database.
 
 ## WP8 · Extensions and final evaluation
 

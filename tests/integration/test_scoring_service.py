@@ -20,6 +20,7 @@ from fraud_platform.api.schemas import Payment, ReplayKey
 from fraud_platform.api.scoring import Model
 from fraud_platform.config import database_url
 from fraud_platform.ingestion.loader import ingest
+from fraud_platform.investigations import accounts
 
 pytestmark = [
     pytest.mark.integration,
@@ -89,6 +90,15 @@ def test_ingest_replay_and_history_isolation(sample_csv: Path, model: Model) -> 
             assert detail["features"]["prior_counterparty_count"] == 1
             assert detail["features"]["destination_balance_before"] is None
             assert detail["model_version"] == model.version
+            before = accounts.profile(db, "C1", 3, "replay")
+            assert before["payments"] == 2 and before["amount_sent"] == "42.50"
+            assert accounts.profile(db, "C1", 3, "api")["amount_sent"] == "132.50"
+            graph = accounts.network(db, "M9", 3, "replay", 2, 4)
+            assert [n["account_id"] for n in graph["nodes"]] == ["M9", "C1", "C2"]
+            assert all(edge["payments"] == 1 for edge in graph["edges"])
+            later = accounts.network(db, "C1", 4, "replay", 1, 4)
+            assert later["nodes"][0]["reciprocal_connections"] == 1
+            assert accounts.profile(db, "C1", 4, "replay")["payments"] == 4
             assert service.score(db, model, key).reused
             with pytest.raises(repository.Conflict):
                 service.score(db, model, key.model_copy(update={"model_version": "different"}))

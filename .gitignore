@@ -37,3 +37,6 @@ mlruns/
 .DS_Store
 .idea/
 .vscode/
+
+# Analyst dashboard
+node_modules/

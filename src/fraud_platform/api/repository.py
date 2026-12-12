@@ -5,7 +5,18 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
-from fraud_platform.api.schemas import Context, Page, Payment, ReplayKey, Review, Score, Status
+from fraud_platform.api.schemas import (
+    Context,
+    Kind,
+    Level,
+    Order,
+    Page,
+    Payment,
+    ReplayKey,
+    Review,
+    Score,
+    Status,
+)
 from fraud_platform.api.scoring import Decision, Model, Rule
 
 
@@ -232,12 +243,38 @@ def page(
     context: Context | None,
     step: int | None = None,
     status: Status | None = None,
+    sort: Order = "id",
+    q: str | None = None,
+    risk: Level | None = None,
+    transaction_type: Kind | None = None,
 ) -> Page:
     # Cursors follow unique IDs, avoiding OFFSET drift as new scores arrive.
     key = "a.alert_id" if alerts else "p.prediction_id"
-    filters = [f"{key} > :after"]
+    filters = [f"{key} IS NOT NULL"]
+    order = key if sort == "id" else f"{key} DESC"
+    if sort in ("risk", "amount"):
+        # Use the immutable score/amount of the cursor row, even if its review status
+        # changed. The ID breaks ties, including identical probabilities.
+        field = "p.risk_score" if sort == "risk" else "s.amount"
+        order = f"{field} DESC, {key} DESC"
+        if after:
+            filters.append(
+                f"({field}, {key}) < (SELECT {field}, {key} {JOINS} WHERE {key} = :after)"
+            )
+    elif after:
+        filters.append(f"{key} > :after" if sort == "id" else f"{key} < :after")
     params: dict[str, Any] = {"after": after, "n": limit + 1}
+    if q:
+        filters.append("""(
+            strpos(lower(s.external_transaction_id), lower(:q)) > 0
+            OR strpos(lower(s.origin_account_id), lower(:q)) > 0
+            OR strpos(lower(s.destination_account_id), lower(:q)) > 0
+            OR s.transaction_id::text = :q OR a.alert_id::text = :q
+        )""")
+        params["q"] = q.strip()
     for name, column, value in (
+        ("risk", "p.risk_level", risk),
+        ("transaction_type", "s.transaction_type", transaction_type),
         ("context", "p.scoring_context", context),
         ("step", "s.step", step),
         ("status", "a.status", status),
@@ -245,14 +282,18 @@ def page(
         if value is not None:
             filters.append(f"{column} = :{name}")
             params[name] = value
-    query = SUMMARY + JOINS + " WHERE " + " AND ".join(filters) + f" ORDER BY {key} LIMIT :n"
+    query = SUMMARY + JOINS + " WHERE " + " AND ".join(filters) + f" ORDER BY {order} LIMIT :n"
     items = [dict(row) for row in db.execute(text(query), params).mappings()]
     cursor = items[limit - 1][key.split(".")[1]] if len(items) > limit else None
     return Page(items=items[:limit], next_cursor=cursor)
 
 
-def detail(db: Connection, item_id: int, *, alert: bool) -> dict[str, Any]:
+def detail(
+    db: Connection, item_id: int, *, alert: bool, prediction_id: int | None = None
+) -> dict[str, Any]:
     condition = "a.alert_id = :id" if alert else "p.transaction_id = :id"
+    if prediction_id is not None:
+        condition += " AND p.prediction_id = :prediction_id"
     query = (
         SUMMARY
         + """,
@@ -274,7 +315,11 @@ def detail(db: Connection, item_id: int, *, alert: bool) -> dict[str, Any]:
         + condition
         + " ORDER BY p.prediction_id DESC LIMIT 1"
     )
-    row = db.execute(text(query), {"id": item_id}).mappings().one_or_none()
+    row = (
+        db.execute(text(query), {"id": item_id, "prediction_id": prediction_id})
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         raise Missing("Alert not found" if alert else "Transaction not found")
     return dict(row)
