@@ -2,6 +2,9 @@
 FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 FROM python:3.12-slim-bookworm AS python
 WORKDIR /app
+# OpenMP runtime for the native CPU boosters on both amd64 and arm64.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

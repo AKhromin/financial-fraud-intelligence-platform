@@ -73,6 +73,18 @@ services:
     entrypoint: ["python", "-m", "fraud_platform.analytics"]
     command: []
 
+  training:
+    profiles: ["jobs"]
+    image: *worker_image
+    pull_policy: never
+    network_mode: none
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/processed:/app/data/processed:ro
+      - ./artifacts/wp4:/app/artifacts/wp4
+    entrypoint: ["python", "-m", "fraud_platform.ml", "train"]
+    command: []
+
   checks:
     <<: *job
     build:

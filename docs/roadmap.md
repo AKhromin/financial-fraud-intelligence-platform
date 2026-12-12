@@ -1,6 +1,6 @@
 # FFIP progress tracker
 
-**Completed locally through WP3 · Next up is WP4 machine learning**
+**Completed locally through WP4 · Next up is WP5 backend and replay**
 Last local review · 12 December 2026
 
 Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
@@ -40,12 +40,14 @@ See the [import guide](database.md) and [validation record](wp2-validation.md). 
 
 ## WP4 · Machine learning
 
-- [ ] Inspect fraud prevalence by step and freeze chronological split boundaries.
-- [ ] Compare majority, rules and logistic regression baselines.
-- [ ] Train LightGBM and XGBoost with controlled class-weighting comparisons.
-- [ ] Measure the effects of behaviour, network and balance features.
-- [ ] Separate probability calibration from threshold optimisation using validation periods.
-- [ ] Evaluate a held-out period, report uncertainty and costs, explain predictions and write a model card.
+- [x] Inspect fraud prevalence by step and freeze chronological split boundaries.
+- [x] Compare majority, rules and logistic regression baselines.
+- [x] Train LightGBM and XGBoost with controlled class-weighting comparisons.
+- [x] Measure the effects of behaviour, network and balance features.
+- [x] Separate probability calibration from threshold optimisation using validation periods.
+- [x] Evaluate a held-out period, report uncertainty and costs, explain predictions and write a model card.
+
+[Training guide](machine-learning.md) · [Experimental results](wp4-validation.md) · [Model card](model-card.md). Two full offline runs produced identical predictions. The second passed 78 unit tests and an independent DuckDB check of the held-out metrics. The Docker build and 15 PostgreSQL integration tests remain to be verified by the Compose workflow. This model is a research candidate only.
 
 ## WP5 · Backend and replay
 

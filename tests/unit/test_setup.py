@@ -27,7 +27,7 @@ def test_installed_package_imports_without_source_path(tmp_path: Path) -> None:
             "-I",
             "-c",
             "import fraud_platform.demo, fraud_platform.ingestion.loader, "
-            "fraud_platform.analytics.__main__",
+            "fraud_platform.analytics.__main__, fraud_platform.ml.__main__",
         ],
         cwd=tmp_path,
         check=True,

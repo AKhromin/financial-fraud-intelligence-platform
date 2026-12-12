@@ -1,8 +1,22 @@
 # Financial Fraud Intelligence Platform
 
-FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL now computes historical activity using only completed hours. DuckDB writes and checks the resulting Parquet snapshot.
+FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL computes historical activity using only completed hours. DuckDB verifies the Parquet snapshot. A reproducible Python pipeline compares fraud models and evaluates one frozen alert policy on later payments.
 
-**WP3 · SQL and analytics** — [Feature guide](docs/analytics.md) · [Measured results](docs/wp3-validation.md) · [Database](docs/database.md) · [Infrastructure](docs/infrastructure.md) · [Progress](docs/roadmap.md)
+**WP4 · Machine learning** — [Training guide](docs/machine-learning.md) · [Research results](docs/wp4-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+
+## Train and evaluate the fraud model
+
+If you already have the full WP3 snapshot and the original CSV, run `make wp4`. On a fresh setup, follow the import instructions below and run `make wp2`, then `make wp3` first. The native ML libraries need OpenMP on macOS. Install it with `brew install libomp` if needed.
+
+| Command | What it does |
+| --- | --- |
+| `make wp4-profile` | Verify the source and snapshot, then inspect the [hourly profile and splits](notebooks/wp4-eda.ipynb). |
+| `make wp4` | Run local quality checks and tests, compare the candidates, calibrate the winner, choose a threshold and evaluate the holdout. |
+| `make train` | Repeat the offline experiment without the preliminary code checks. |
+
+Each successful run writes a separate folder under `artifacts/wp4/` with the saved estimator, policy, predictions, TreeSHAP explanations, metrics and model card. Training needs no running database. The [training guide](docs/machine-learning.md) also covers the isolated Compose job.
+
+The selected LightGBM model identified **1,598 of 1,600** positive labels with **zero false alerts** in 103,573 held-out PaySim payments. The simulator makes opening balances especially informative. Removing balance features reduced unweighted LightGBM's selection average precision from 0.993 to 0.314. Calibration also worsened the held-out Brier score. These [measured results](docs/wp4-validation.md) apply only to synthetic data.
 
 ## Working with uv
 
@@ -115,6 +129,10 @@ flowchart TD
     Features --> Export["DuckDB Parquet export"]
     CSV --> Check["Independent history checks"]
     Export --> Check
+    Check --> Train["Chronological training and selection"]
+    Train --> Calibrate["Calibrate probabilities"]
+    Calibrate --> Freeze["Choose and freeze threshold"]
+    Freeze --> Test["Held-out evaluation and TreeSHAP"]
     Demo -->|Temporary rows| DB
 ```
 
@@ -139,4 +157,4 @@ PaySim is synthetic. Its fraud mechanisms are limited, steps only identify hours
 
 Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. The local `make verify` command never downgrades your database.
 
-Keep `.env`, database dumps, raw and processed datasets, and local notes out of commits. The migration login can change schemas. A future scoring service will require a separate login with restricted access. Keep this setup local.
+Keep `.env`, database dumps, raw and processed datasets, trained models, row-level scores and local notes out of commits. The migration login can change schemas. A future scoring service will require a separate login with restricted access. Keep this setup local.

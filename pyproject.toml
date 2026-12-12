@@ -6,8 +6,14 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.19,<2",
     "duckdb==1.4.4",
+    "lightgbm==4.6.0",
+    "numpy>=2.2,<3",
     "psycopg[binary]>=3.3,<4",
+    "scikit-learn==1.7.2",
     "sqlalchemy>=2.0,<2.1",
+    "threadpoolctl>=3.5,<4",
+    "xgboost-cpu==3.0.5; sys_platform != 'darwin'",
+    "xgboost==3.0.5; sys_platform == 'darwin'",
 ]
 
 [dependency-groups]
@@ -43,3 +49,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 python_version = "3.12"
 strict = true
 files = ["src", "migrations", "scripts", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "threadpoolctl"]
+ignore_missing_imports = true
