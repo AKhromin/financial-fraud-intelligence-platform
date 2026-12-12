@@ -2,7 +2,19 @@
 
 FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL computes historical activity using only completed hours. DuckDB verifies the Parquet snapshot. A reproducible Python pipeline compares fraud models and evaluates one frozen alert policy on later payments. A local FastAPI service replays payments through that policy, stores evidence and supports human review.
 
-**WP6 · Model lifecycle and monitoring** — [Registry and release guide](docs/lifecycle.md) · [Validation record](docs/wp6-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+**WP7 · Investigations** — [Dashboard guide](docs/investigations.md) · [Validation record](docs/wp7-validation.md) · [Model card](docs/model-card.md) · [Progress](docs/roadmap.md)
+
+## Investigate alerts
+
+After [WP6](#track-and-monitor-a-model), run the following command from the project root with Docker Desktop running.
+
+```sh
+make wp7
+```
+
+Open the [analyst dashboard](http://127.0.0.1:3000). The React and TypeScript dashboard connects to FastAPI through a local Nginx proxy. Search scored payments, open the highest-risk alerts, inspect TreeSHAP contributions and rule evidence, and explore earlier payments between accounts. Create cases from alerts and record evidence, reviewer findings and outcomes. The [walkthrough](docs/investigations.md) explains the graph bounds and time cutoffs.
+
+The command checks the stack and replays step 601 using existing predictions where possible. It preserves reviews, cases and model approvals. Use `make dashboard` to start from stored results without replay. The project uses synthetic data and self-reported reviewer names. Keep it local.
 
 ## Track and monitor a model
 
@@ -14,7 +26,7 @@ make wp6
 
 This runs the WP5 checks and replay, starts [local MLflow](http://127.0.0.1:5001), revalidates the pinned candidate and records its data, code, parameters, evaluation and model files. It checks that all 865 step-601 predictions link to the experiment. The first monitoring report withholds outcomes. The second advances the simulated clock by 24 hours. Both reports are under `artifacts/wp6/monitoring/`.
 
-Registration leaves approval and deployment history unchanged. Follow the [release guide](docs/lifecycle.md) to review a candidate, promote it, roll back or train a new one. [Current policy](http://127.0.0.1:8000/api/v1/models/current) shows the active version, experiment and deployment mode. The WP5 demonstration remains available until the first approved deployment.
+Registration leaves approval and deployment history unchanged. See the [WP6 validation record](docs/wp6-validation.md) and follow the [release guide](docs/lifecycle.md) to review a candidate, promote it, roll back or train a new one. [Current policy](http://127.0.0.1:8000/api/v1/models/current) shows the active version, experiment and deployment mode. The WP5 demonstration remains available until the first approved deployment.
 
 ## Score and replay payments
 
@@ -124,7 +136,7 @@ make start
 
 This initialises a local Git repository on `main` if needed. It generates four local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
 
-A successful run shows `0005_lifecycle (head)`, the following result and a passing test suite with no skipped integration tests.
+A successful run shows `0006_investigations (head)`, the following result and a passing test suite with no skipped integration tests.
 
 ```text
 Loaded 5 temporary rows. Before step 3: 2 transactions, 52.50 units.
@@ -176,6 +188,8 @@ flowchart TD
     Replay -->|HTTP| API
     DB -->|Completed hours| API
     API -->|Prediction, evidence and alert| DB
+    UI["React investigations dashboard"] -->|Nginx| API
+    API -->|Historical network and case records| DB
 ```
 
 The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [third migration](migrations/versions/0003_analytics.py) defines the analytics views and bounded network search. The [fourth migration](migrations/versions/0004_scoring.py) adds scoring, review history and restricted access to completed-hour features. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
@@ -189,7 +203,7 @@ The main PostgreSQL service uses a persistent volume. Checks run on a separate t
 | `fraud` | Rule evidence, alerts and investigations |
 | `audit` | Pipeline runs, alert reviews and model release history |
 
-The [fifth migration](migrations/versions/0005_lifecycle.py) adds the registry links and release history. MLflow stores its own metadata in the separate `ffip_mlflow` database and its files in the `mlartifacts` volume.
+The [fifth migration](migrations/versions/0005_lifecycle.py) adds the registry links and release history. MLflow stores its own metadata in the separate `ffip_mlflow` database and its files in the `mlartifacts` volume. The [sixth migration](migrations/versions/0006_investigations.py) adds bounded account queries, case links, evidence snapshots and a revision history.
 
 ## Data and scope
 
@@ -199,6 +213,6 @@ PaySim is synthetic. Its fraud mechanisms are limited, steps only identify hours
 
 ## Development
 
-Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. It also replays four generated payments twice, exercises MLflow registration and rollback with two test policies and checks partial label availability. The local `make verify` command never downgrades your database.
+Use `uv sync --locked --no-editable` to install the project as a wheel, matching the worker. Run `make check` after source or SQL changes to refresh it. The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests in GitHub. It uses a disposable Compose project to check the build, forward migration, sample, tests, downgrade and re-upgrade. It also replays four generated payments twice, exercises MLflow registration and rollback with two test policies and checks partial label availability. It builds and tests the React dashboard and checks its connection to the API. The local `make verify` command never downgrades your database.
 
 Keep `.env`, database dumps, raw and processed datasets, trained models, row-level scores and local notes out of commits. The migration login can change schemas. The scoring service uses the separate restricted login `ffip_api`. Keep this setup local.

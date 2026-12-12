@@ -10,6 +10,8 @@ from fraud_platform.ingestion.validation import ACCOUNT, money
 type Context = Literal["api", "replay"]
 type Status = Literal["OPEN", "IN_REVIEW", "CLOSED"]
 type Level = Literal["LOW", "MODERATE", "HIGH", "CRITICAL"]
+type Kind = Literal["CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"]
+type Order = Literal["id", "recent", "risk", "amount"]
 type Account = Annotated[str, Field(pattern=f"^{ACCOUNT.pattern}$")]
 type Step = Annotated[int, Field(strict=True, ge=0, le=2_147_483_647)]
 type RowId = Annotated[int, Field(strict=True, ge=1, le=2**63 - 1)]
@@ -22,7 +24,7 @@ class Input(BaseModel):
 class Payment(Input):
     external_transaction_id: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
     step: Step
-    transaction_type: Literal["CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"]
+    transaction_type: Kind
     origin_account_id: Account
     destination_account_id: Account
     amount: Decimal
@@ -54,8 +56,7 @@ class ReplayKey(Input):
     model_version: str = Field(pattern=r"^wp4-[a-f0-9]{16}$")
 
 
-class Review(Input):
-    status: Status
+class ReviewNote(Input):
     reviewer: str = Field(min_length=1, max_length=80)
     note: str = Field(min_length=1, max_length=1000)
 
@@ -65,6 +66,10 @@ class Review(Input):
         if not value.strip() or "\x00" in value:
             raise ValueError("A reviewer and a reason are required")
         return value.strip()
+
+
+class Review(ReviewNote):
+    status: Status
 
 
 class Score(BaseModel):

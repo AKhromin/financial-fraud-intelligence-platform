@@ -8,7 +8,7 @@ With Docker Desktop running, use `make wp5` in the project root. A fresh checkou
 
 Before the first deployment, `make wp5` and `make api` explicitly enable the WP5 demo. The default version is `wp4-911786e1f4bda9dd`. Set `FFIP_MODEL_VERSION` to a trusted candidate's exact version to select the latest matching local run. The loader verifies the native model digest, feature order, calibration and threshold. Once a [WP6 deployment](lifecycle.md) exists, it takes precedence. Use `make serve` to restart it. Match the offline verification pin to the deployed version when repeating the WP5 acceptance check.
 
-1. `make verify` builds the worker and checks images, applies migrations through `0005_lifecycle` to PostgreSQL and runs the demo and tests. Tests use a separate temporary database.
+1. `make verify` builds the worker and checks images, applies migrations through `0006_investigations` to PostgreSQL and runs the demo and tests. Tests use a separate temporary database.
 2. The offline `prepare-api` container verifies the WP3 snapshot fingerprint and copies only the pinned model and policy to `artifacts/wp5/model/`. It extracts just the step and source row into `artifacts/wp5/input/keys.parquet`. This keeps labels, precomputed features and offline predictions out of both runtime containers.
 3. The API starts on [127.0.0.1:8000](http://127.0.0.1:8000/docs). Set `FFIP_API_PORT` if the host port is busy. The replay container connects to `api:8000` over the Compose network. It has no database credentials. PostgreSQL publishes no host port.
 4. The worker sends all 865 payments from step 601 in order without a rate cap. A separate verification job checks the stored results against WP3 and WP4. See the [acceptance checks and measurements](wp5-validation.md).
@@ -48,7 +48,7 @@ The response includes a transaction ID, prediction ID, model version, calibrated
 | `PATCH /api/v1/alerts/{id}` | Change status and append a review in one transaction |
 | `GET /api/v1/metrics` | Historical counts and inference latency plus recent scoring throughput, errors and database timings |
 
-Both lists accept `limit` from 1 to 100. Pass the returned `next_cursor` as `after` with the same filters until the cursor is null. The keys are prediction ID for the transaction list and alert ID for the queue. Error responses have `error.code` and `error.message`. The API returns 422 for invalid input, 404 for a missing record, 409 for conflicting facts or policy versions and 503 for an unavailable model or database.
+See the [investigation API](investigations.md#api-and-history-semantics) for WP7 search, sorting, prediction selection, historical networks and case review. Both lists accept `limit` from 1 to 100. Pass the returned `next_cursor` as `after` with the same filters until the cursor is null. The keys are prediction ID for the transaction list and alert ID for the queue. Error responses have `error.code` and `error.message`. The API returns 422 for invalid input, 404 for a missing record, 409 for conflicting facts or policy versions and 503 for an unavailable model or database.
 
 To review an alert, replace `1` with an ID returned by the queue. Supported states are `OPEN`, `IN_REVIEW` and `CLOSED`. Repeating the same state leaves the audit history unchanged.
 
@@ -70,7 +70,7 @@ At step `s`, all history satisfies `step < s`. The 24-hour window includes `s - 
 - **Replay** reads earlier imported PaySim facts. Starting at step 601 still includes the history through step 600. Each payment already exists in WP2, so a replay never appends it a second time to that history.
 - **Manual submissions** also include previously committed manual payments from earlier hours. Submit these in time order if building a scenario. A late arrival never rewrites an existing feature snapshot. Manual submissions cannot change a replay result.
 
-The API login can execute two narrowly scoped functions with fixed search paths. It cannot select the base transaction tables, staging data, offline feature view or labels. The [replay lookup](../migrations/sql/0004/replay_payment.sql) requires the exact step and source key. Only the requested payment's pre-payment facts reach the scorer.
+The API login can execute two narrowly scoped scoring functions and two WP7 historical account functions with fixed search paths. It cannot select the base transaction tables, staging data, offline feature view or labels. The [replay lookup](../migrations/sql/0004/replay_payment.sql) requires the exact step and source key. Only the requested payment's pre-payment facts reach the scorer.
 
 ## How evidence and retries work
 

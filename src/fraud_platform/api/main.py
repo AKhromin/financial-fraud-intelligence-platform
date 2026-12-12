@@ -19,14 +19,27 @@ from starlette.exceptions import HTTPException
 
 from fraud_platform.api import repository, service
 from fraud_platform.api.operations import Operations
-from fraud_platform.api.schemas import Context, Page, Payment, ReplayKey, Review, Score, Status
+from fraud_platform.api.schemas import (
+    Context,
+    Kind,
+    Level,
+    Order,
+    Page,
+    Payment,
+    ReplayKey,
+    Review,
+    Score,
+    Status,
+)
 from fraud_platform.api.scoring import DEFAULT_VERSION, Model, ModelError
 from fraud_platform.config import database_url
+from fraud_platform.investigations import dashboard, routes
 from fraud_platform.lifecycle.validation import load_release
 
 logger = logging.getLogger("uvicorn.error")
 type ItemID = Annotated[int, PathParam(ge=1, le=2**63 - 1)]
 type Limit = Annotated[int, Query(ge=1, le=100)]
+type Search = Annotated[str | None, Query(min_length=1, max_length=128, pattern=r"^[^\x00]+$")]
 type Cursor = Annotated[int, Query(ge=0, le=2**63 - 1)]
 
 
@@ -96,6 +109,8 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
         if engine is None:
             raise SQLAlchemyError("Missing database configuration")
         return engine
+
+    app.include_router(routes.router(database))
 
     def current() -> Model:
         if model is None:
@@ -173,6 +188,7 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
             db.execute(text("SELECT * FROM analytics.online_features(0)"))
             db.execute(text("SELECT * FROM core.replay_payment(0, 0)"))
             db.execute(text("SELECT prediction_id FROM ml.predictions LIMIT 0"))
+            db.execute(text("SELECT case_id FROM fraud.investigation_cases LIMIT 0"))
             try:
                 repository.rules(db)
             except ValueError as exc:
@@ -189,6 +205,7 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
             **candidate.metadata,
             "purpose": "local research only",
             "lineage": lineage,
+            "monitoring": dashboard.monitoring(candidate.version, lineage),
             "deployment": "approved" if release else "wp5_demo",
         }
 
@@ -215,30 +232,61 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
         after: Cursor = 0,
         limit: Limit = 50,
         context: Context | None = None,
+        sort: Order = "id",
+        q: Search = None,
+        risk: Level | None = None,
+        transaction_type: Kind | None = None,
         step: Annotated[int | None, Query(ge=0, le=2_147_483_647)] = None,
     ) -> Page:
-        """One row per prediction, ordered by prediction ID."""
+        """One row per prediction, ordered by prediction ID by default."""
         with database().connect() as db:
             return repository.page(
-                db, alerts=False, after=after, limit=limit, context=context, step=step
+                db,
+                alerts=False,
+                after=after,
+                limit=limit,
+                context=context,
+                step=step,
+                sort=sort,
+                q=q,
+                risk=risk,
+                transaction_type=transaction_type,
             )
 
     @app.get("/api/v1/transactions/{transaction_id}")
-    def transaction(transaction_id: ItemID) -> dict[str, Any]:
-        """Return the payment and its most recent prediction."""
+    def transaction(
+        transaction_id: ItemID,
+        prediction_id: Annotated[int | None, Query(ge=1, le=2**63 - 1)] = None,
+    ) -> dict[str, Any]:
+        """Return the payment and the requested prediction, defaulting to the most recent."""
         with database().connect() as db:
-            return repository.detail(db, transaction_id, alert=False)
+            return repository.detail(db, transaction_id, alert=False, prediction_id=prediction_id)
 
     @app.get("/api/v1/alerts")
     def alerts(
         after: Cursor = 0,
         limit: Limit = 50,
         context: Context | None = None,
+        sort: Order = "id",
+        q: Search = None,
+        risk: Level | None = None,
+        transaction_type: Kind | None = None,
         status: Status | None = None,
+        step: Annotated[int | None, Query(ge=0, le=2_147_483_647)] = None,
     ) -> Page:
         with database().connect() as db:
             return repository.page(
-                db, alerts=True, after=after, limit=limit, context=context, status=status
+                db,
+                alerts=True,
+                after=after,
+                limit=limit,
+                context=context,
+                status=status,
+                step=step,
+                sort=sort,
+                q=q,
+                risk=risk,
+                transaction_type=transaction_type,
             )
 
     @app.get("/api/v1/alerts/{alert_id}")
@@ -250,6 +298,11 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
     def review(alert_id: ItemID, change: Review) -> dict[str, Any]:
         with database().begin() as db:
             return repository.review(db, alert_id, change)
+
+    @app.get("/api/v1/overview")
+    def overview() -> dict[str, Any]:
+        with database().connect() as db:
+            return dashboard.overview(db)
 
     @app.get("/api/v1/metrics")
     def metrics() -> dict[str, Any]:
