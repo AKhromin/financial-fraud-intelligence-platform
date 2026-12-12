@@ -2,7 +2,14 @@
 .PHONY: help init env start build up migrate demo verify check plan sql logs down
 .PHONY: download inspect ingest-sample ingest report check-data wp2
 
+.PHONY: wp3 analytics features check-features benchmark
+
 help:
+	@echo "make wp3      Verify PaySim, run SQL reports, export features and benchmark"
+	@echo "make analytics  Refresh hourly totals and run the SQL reports"
+	@echo "make features   Write an immutable, versioned Parquet snapshot"
+	@echo "make check-features  Recompute history from the CSV and compare with Parquet"
+	@echo "make benchmark  Compare disposable PostgreSQL tables with DuckDB"
 	@echo "make wp2      Prepare PaySim, verify the sample and load the full release"
 	@echo "make inspect  Validate the local CSV without PostgreSQL"
 	@echo "make check-data  Check the full database against the CSV profile"
@@ -90,3 +97,38 @@ wp2: inspect
 	docker compose run --rm ingestion --expect-full
 	@$(MAKE) report
 	@$(MAKE) check-data
+
+# Run jobs as the caller so that bind-mounted research outputs are readable on Linux.
+ANALYTICS_JOB = docker compose run --rm --user "$$(id -u):$$(id -g)" analytics
+
+define run_reports
+	$(PSQL_BATCH) < sql/analytics/refresh.sql
+	$(PSQL_BATCH) < sql/analytics/transaction_statistics.sql
+	$(PSQL_BATCH) < sql/analytics/time_profile.sql
+	$(PSQL_BATCH) < sql/analytics/account_activity.sql
+	$(PSQL_BATCH) < sql/analytics/counterparties.sql
+	$(PSQL_BATCH) < sql/analytics/network_queries.sql
+endef
+
+analytics: migrate
+	$(run_reports)
+
+features: migrate
+	mkdir -p data/processed artifacts/wp3
+	$(ANALYTICS_JOB) export
+
+benchmark: migrate
+	mkdir -p data/processed artifacts/wp3
+	$(ANALYTICS_JOB) benchmark
+
+check-features:
+	uv run --locked --no-editable python -m fraud_platform.analytics verify $(if $(FOLDER),--folder "$(FOLDER)")
+
+# Keep the timed workload separate from validation, including under make -j.
+wp3: verify
+	$(PSQL_BATCH) < sql/ingestion/acceptance.sql
+	$(run_reports)
+	mkdir -p data/processed artifacts/wp3
+	$(ANALYTICS_JOB) export
+	@$(MAKE) check-features
+	$(ANALYTICS_JOB) benchmark

@@ -7,6 +7,9 @@
 !src/**
 !migrations/
 !migrations/**
+!sql/
+!sql/analytics/
+!sql/analytics/**
 !tests/
 !tests/**
 !scripts/

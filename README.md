@@ -1,8 +1,8 @@
 # Financial Fraud Intelligence Platform
 
-FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. The next milestone builds historical SQL features.
+FFIP is a research project for studying fraud on synthetic mobile-money transactions. It loads PaySim into PostgreSQL and keeps the evidence available before a payment separate from the outcomes recorded afterwards. PostgreSQL now computes historical activity using only completed hours. DuckDB writes and checks the resulting Parquet snapshot.
 
-**WP2 · Database and ingestion** — [Import guide and schema](docs/database.md) · [Infrastructure walkthrough](docs/infrastructure.md) · [Progress tracker](docs/roadmap.md)
+**WP3 · SQL and analytics** — [Feature guide](docs/analytics.md) · [Measured results](docs/wp3-validation.md) · [Database](docs/database.md) · [Infrastructure](docs/infrastructure.md) · [Progress](docs/roadmap.md)
 
 ## Working with uv
 
@@ -52,7 +52,20 @@ The workflow validates the full CSV, verifies the project, imports the first sim
 | `make report` | Compare staging, transaction and label counts and inspect rejections. |
 | `make check-data` | Fail if the full database disagrees with the source profile. |
 
-A full-size embedded PostgreSQL test loaded **6,362,620 transactions** and **9,073,900 accounts** with **zero rejected rows**. The [validation record](docs/wp2-validation.md) includes the CSV checksum, fraud and simulator flag counts, storage and timings. Run `make wp2` to populate your persistent Docker database.
+The full Docker Compose run loaded **6,362,620 transactions** and **9,073,900 accounts** with **zero rejected rows**. The [validation record](docs/wp2-validation.md) includes the CSV checksum, fraud and simulator flag counts, storage and timings. Run `make wp2` to populate your persistent Docker database.
+
+## Analyse the imported payments
+
+After `make wp2` has populated the Docker volume, run `make wp3`. It checks the installation and full database, runs the reports, exports and independently checks the features, then compares PostgreSQL and DuckDB on the same payments. Keep the original CSV in place. Allow several GiB for intermediate data, sorting and index construction.
+
+| Command | Output |
+| --- | --- |
+| `make analytics` | Counts, fraud rates by type and time, account activity and a bounded historical network |
+| `make features` | A versioned `features.parquet` and `manifest.json` under `data/processed/` |
+| `make check-features` | An independent comparison with the complete CSV using DuckDB on the host |
+| `make benchmark` | Query timings, execution plans and index sizes under `artifacts/wp3/` |
+
+The [feature guide](docs/analytics.md) explains the 30 inputs, two alignment columns and time cutoffs. The [validation record](docs/wp3-validation.md) covers the local Compose run, the independent checks and the benchmark limitations. Results on synthetic data cannot predict production fraud detection performance.
 
 ## Start without downloading PaySim
 
@@ -64,7 +77,7 @@ make start
 
 This initialises a local Git repository on `main` if needed. It generates two local passwords once, builds the Python images, waits for PostgreSQL to accept the project login, applies Alembic migrations and runs the example and test suite. It leaves PostgreSQL running. It does not create a remote, commit or publish anything.
 
-A successful run shows `0002_paysim (head)`, the following result and a passing test suite with no skipped integration tests.
+A successful run shows `0003_analytics (head)`, the following result and a passing test suite with no skipped integration tests.
 
 ```text
 Loaded 5 temporary rows. Before step 3: 2 transactions, 52.50 units.
@@ -98,10 +111,14 @@ flowchart TD
     Tests --> Temp["Disposable PostgreSQL test service"]
     CSV["Read-only PaySim CSV"] --> Ingest["Ingestion job"]
     Ingest -->|Validated batches| DB
+    DB -->|Completed-hour history| Features["SQL features"]
+    Features --> Export["DuckDB Parquet export"]
+    CSV --> Check["Independent history checks"]
+    Export --> Check
     Demo -->|Temporary rows| DB
 ```
 
-The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
+The main PostgreSQL service uses a persistent volume. Checks run on a separate temporary PostgreSQL service. The worker and importer use `postgres:5432` while the tests use `testdb:5432` on the same internal network. It publishes no host port. The [database bootstrap](docker/bootstrap.sql) sets up the migration login on a fresh volume. The [first migration](migrations/versions/0001_namespaces.py) creates six schemas. The [second migration](migrations/versions/0002_paysim.py) creates the tables and indexes. The [third migration](migrations/versions/0003_analytics.py) defines the analytics views and bounded network search. The [Python example](src/fraud_platform/demo.py) uses psycopg 3 for bulk input and exact decimal amounts. Alembic uses SQLAlchemy 2 to manage the migration connection.
 
 | Schema | Purpose |
 | --- | --- |

@@ -22,7 +22,13 @@ def test_env_is_private_and_setup_is_repeatable(tmp_path: Path) -> None:
 def test_installed_package_imports_without_source_path(tmp_path: Path) -> None:
     # pytest also puts src on sys.path. A clean interpreter checks the installation itself.
     subprocess.run(
-        [sys.executable, "-I", "-c", "import fraud_platform.demo, fraud_platform.ingestion.loader"],
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import fraud_platform.demo, fraud_platform.ingestion.loader, "
+            "fraud_platform.analytics.__main__",
+        ],
         cwd=tmp_path,
         check=True,
     )

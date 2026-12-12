@@ -67,7 +67,7 @@ A failed attempt rolls back the entire new load, including that run's quarantine
 
 ## Query design
 
-The four initial B-tree indexes cover origin and step, destination and step, step alone, and transaction type and step. The account-leading indexes support an equality lookup followed by an hour range. A step-leading index also supports ranges across all accounts. Each index costs write time and storage. WP3 will compare execution plans on the loaded database.
+The four initial B-tree indexes cover origin and step, destination and step, step alone, and transaction type and step. The account-leading indexes support an equality lookup followed by an hour range. A step-leading index also supports ranges across all accounts. Each index costs write time and storage. The [WP3 benchmark](wp3-validation.md) compares plans on disposable copies of the loaded payments.
 
 **SQL exercise.** Use `make sql` to find how many payments are observable before step 2, then count distinct origin and destination accounts together. Predict whether summing the two distinct counts will double-count some accounts.
 

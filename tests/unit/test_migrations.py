@@ -27,6 +27,13 @@ def test_offline_sql_needs_no_credentials(monkeypatch: pytest.MonkeyPatch) -> No
     assert "CREATE TABLE audit.pipeline_runs" in ddl
     assert "CREATE TABLE ml.transaction_labels" in ddl
     assert ddl.count("REFERENCES core.accounts") == 2
+    assert "CREATE MATERIALIZED VIEW analytics.step_totals" in ddl
+    assert "CREATE VIEW analytics.account_hours" in ddl
+    assert "CREATE FUNCTION analytics.neighbourhood" in ddl
+    features = ddl.split("CREATE VIEW analytics.features_v1 AS", 1)[1].split(";", 1)[0]
+    assert "RANGE BETWEEN 168 PRECEDING AND 1 PRECEDING" in features
+    for forbidden in ("ml.", "staging.", "is_fraud", "is_flagged_fraud"):
+        assert forbidden not in features
 
 
 def test_downgrade_does_not_cascade() -> None:
@@ -35,6 +42,7 @@ def test_downgrade_does_not_cascade() -> None:
     ddl = sql.getvalue()
     assert "CASCADE" not in ddl.upper()
     assert ddl.index("Refusing to drop populated WP2 tables") < ddl.index("DROP TABLE")
+    assert ddl.index("DROP VIEW analytics.features_v1") < ddl.index("DROP TABLE core.transactions")
     assert ddl.index("DROP TABLE core.transactions") < ddl.index("DROP TABLE core.accounts")
     for schema in SCHEMAS:
         assert f"DROP SCHEMA {schema};" in ddl
