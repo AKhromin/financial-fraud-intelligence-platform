@@ -1,6 +1,7 @@
 """Checkpoint, pacing, idempotent retry and output accounting tests."""
 
 import json
+import stat
 import time
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,15 @@ def response(ordinal: int, reused: bool = False) -> dict[str, Any]:
         "inference_latency_ms": 1,
         "reused": reused,
     }
+
+
+def test_only_explicitly_shared_reports_are_readable_by_other_users(tmp_path: Path) -> None:
+    path = tmp_path / "report.json"
+    worker.publish(path, {"pending": 4})
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    worker.publish(path, {"pending": 2}, shared=True)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    assert json.loads(path.read_text()) == {"pending": 2}
 
 
 def test_order_and_integrity(tmp_path: Path) -> None:

@@ -59,12 +59,14 @@ def keys(folder: Path, window: Window) -> Iterator[Position]:
             yield from rows
 
 
-def publish(path: Path, data: dict[str, Any]) -> None:
+def publish(path: Path, data: dict[str, Any], *, shared: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
         json.dump(data, f, allow_nan=False, indent=2)
         f.write("\n")
         f.flush()
+        if shared:
+            os.fchmod(f.fileno(), 0o644)
         os.fsync(f.fileno())
     os.replace(f.name, path)
 

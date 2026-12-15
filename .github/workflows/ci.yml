@@ -58,12 +58,18 @@ jobs:
           make frontend
           make check-dashboard
           curl -fsS http://127.0.0.1:3000/api/v1/models/current | \
-            jq -e '.monitoring.labelled == 2 and .monitoring.pending == 2'
+            jq -e '.monitoring
+              | if . == null then error("No readable monitoring report matched the active model and run")
+                elif .labelled == 2 and .pending == 2 then true
+                else error("Expected 2 labelled and 2 pending, got \(.labelled) and \(.pending)")
+                end'
       - name: Check read-only investigation reports and the frozen examples
         run: |
           FFIP_CI_FIXTURE=1 python3 tests/report_smoke.py
           make evaluate
           python3 scripts/recovery.py
+          jq -e '.ffip.profile["analytics.step_totals"] == "unpopulated"' \
+            artifacts/wp8/backups/*/verified.json
       - name: Remove only the CI project and its temporary volume
         if: always()
         run: docker compose --profile jobs down --volumes --remove-orphans
