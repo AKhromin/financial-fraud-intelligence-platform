@@ -13,13 +13,15 @@ from typing import Any
 
 COMPOSE = ["docker", "compose"]
 PSQL = ["exec", "-T", "postgres", "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres"]
-# Count every application table and materialized view, including empty ones.
+# A view created WITH NO DATA cannot be scanned and is distinct from an empty view.
 PROFILE = r"""
-SELECT format('SELECT %L, count(*) FROM %I.%I',
-              schemaname || '.' || tablename, schemaname, tablename)
+SELECT CASE WHEN ispopulated THEN
+    format('SELECT %L, count(*) FROM %I.%I', schemaname || '.' || tablename, schemaname, tablename)
+    ELSE format('SELECT %L, %L', schemaname || '.' || tablename, 'unpopulated')
+END
 FROM (
-    SELECT schemaname, tablename FROM pg_tables
-    UNION ALL SELECT schemaname, matviewname FROM pg_matviews
+    SELECT schemaname, tablename, true AS ispopulated FROM pg_tables
+    UNION ALL SELECT schemaname, matviewname, ispopulated FROM pg_matviews
 ) t WHERE schemaname NOT IN ('pg_catalog','information_schema') ORDER BY 1 \gexec
 """
 EXTRA = """

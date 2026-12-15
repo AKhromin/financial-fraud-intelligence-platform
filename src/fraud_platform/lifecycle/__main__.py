@@ -97,7 +97,8 @@ def monitor(engine: Engine, args: argparse.Namespace) -> None:
     path = Path("artifacts/wp6/monitoring") / (
         f"{version}-{args.start}-{args.end}-asof-{args.as_of}-delay-{args.delay}.json"
     )
-    publish(path, result)
+    # The API reads aggregate reports from a read-only mount under a different UID.
+    publish(path, result, shared=True)
     print(
         json.dumps(
             {k: v for k, v in result.items() if k not in ("reference", "observed")}, indent=2
