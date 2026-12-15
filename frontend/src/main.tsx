@@ -59,6 +59,7 @@ function Content({ view, id, params }: ReturnType<typeof parse>) {
 function App() {
   const [hash, setHash] = useState(location.hash)
   const [version, setVersion] = useState(0)
+  const [agentEnabled, setAgentEnabled] = useState(false)
   const [health, setHealth] = useState("Checking API")
   const { view, id, params } = parse(hash)
   const title = id
@@ -86,6 +87,7 @@ function App() {
       try {
         const r = await fetch("/ready", { signal: controller.signal, cache: "no-store" })
         const body = await r.json()
+        setAgentEnabled(r.ok && body.reports === "agent")
         setHealth(r.ok && body.status === "ready" ? "API ready" : "API unavailable")
       } catch {
         if (!controller.signal.aborted) setHealth("API unavailable")
@@ -102,7 +104,7 @@ function App() {
     setVersion((v) => v + 1)
   }
   return (
-    <refreshContext.Provider value={{ version, refresh }}>
+    <refreshContext.Provider value={{ version, refresh, agentEnabled }}>
       <div className="shell">
         <aside className="sidebar">
           <a href="#/overview" className="brand" aria-label="FFIP overview">

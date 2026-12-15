@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode, type FormEvent } from "react"
 
-export const refreshContext = createContext({ version: 0, refresh: () => {} })
+export const refreshContext = createContext({ version: 0, agentEnabled: false, refresh: () => {} })
 export const statusOptions = ["OPEN", "IN_REVIEW", "CLOSED"] as const
 export const risks = ["LOW", "MODERATE", "HIGH", "CRITICAL"] as const
 export const types = ["PAYMENT", "TRANSFER", "CASH_OUT", "CASH_IN", "DEBIT"]

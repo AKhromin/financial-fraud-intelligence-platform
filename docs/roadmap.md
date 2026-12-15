@@ -1,9 +1,9 @@
 # FFIP progress tracker
 
-**WP1–WP7 verified locally · WP8 next**
-Last local review · 12 December 2026
+**WP1–WP8 verified locally · External deployment excluded**
+Last local review · 15 December 2026
 
-Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The remaining work is grouped into the 47 tasks proposed in the specification. Optional extensions stay behind the core MVP.
+Each checkbox represents a deliverable. Acceptance of each work package requires its end-to-end checks. The tracker covers 47 deliverables. The optional local ranking model runs separately from the core scoring workflow.
 
 ## WP1 · Infrastructure
 
@@ -83,9 +83,13 @@ See the [import guide](database.md) and [validation record](wp2-validation.md). 
 
 ## WP8 · Extensions and final evaluation
 
-- [ ] Build a deterministic evidence report for comparison.
-- [ ] If justified, add an agent with approved read-only tools and mandatory human review.
-- [ ] Evaluate against reviewed cases for factual grounding, completeness, latency and cost.
-- [ ] Assess optional deployment with access controls, transport security and tested backups.
-- [ ] Publish measured benchmark and research findings with limitations.
-- [ ] Prepare a demonstration and update portfolio claims using verified results only.
+- [x] Build a deterministic evidence report for comparison.
+- [x] Add optional local AI ranking with restricted evidence retrieval and mandatory human review.
+- [x] Evaluate against reviewed cases for factual grounding, completeness, latency and cost.
+- [x] Assess the local access and transport boundaries and test backup and restoration of both databases.
+- [x] Document measured system benchmarks and research findings with limitations.
+- [x] Record a demonstration and prepare verified portfolio and CV entries.
+
+[Case reports](reports.md) · [Final evaluation](wp8-validation.md) · [Architecture and recovery](architecture.md) · [Video and portfolio](portfolio.md)
+
+The local `make wp8-agent` run passed 183 Python tests and six frontend tests. Both report methods retained 37 of 37 expected findings across four reviewed scenarios. The local ranker matched 9 of 12 review priorities and the deterministic method matched 7. Two separate database restores passed, including one with case history. The optional AWS deployment was excluded. Keep this research system on localhost.

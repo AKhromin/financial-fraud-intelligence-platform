@@ -32,10 +32,11 @@ FROM build AS checks
 RUN uv sync --locked --no-editable
 COPY sql/analytics/ sql/analytics/
 COPY tests/ tests/
+COPY docs/benchmarks/wp8-cases.json docs/benchmarks/
 COPY scripts/ scripts/
-ENV RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy
+ENV RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy COVERAGE_FILE=/tmp/.coverage
 USER 10001:10001
-CMD ["sh", "-c", "alembic upgrade head && alembic current --check-heads && ruff check . && ruff format --check . && mypy && pytest -p no:cacheprovider"]
+CMD ["sh", "-c", "alembic upgrade head && alembic current --check-heads && ruff check . && ruff format --check . && mypy && coverage run --source=fraud_platform -m pytest -p no:cacheprovider && coverage report --precision=2 --show-missing"]
 
 FROM python AS worker
 COPY --from=build /app/.venv/ .venv/

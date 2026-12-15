@@ -14,6 +14,7 @@ import {
   time,
 } from "./ui"
 import { pages, StatusSelect } from "./Explorer"
+import { CaseReport } from "./CaseReport"
 import { Evidence } from "./Evidence"
 import { Graph, History, Summary } from "./Accounts"
 
@@ -173,6 +174,7 @@ export function CaseDetail({ id }: { id: string }) {
                 {item.outcome ? "Reviewer outcome · " + human(item.outcome) : "Awaiting a review outcome"}
               </p>
             </Section>
+            <CaseReport key={item.revision} item={item} />
             <Section title="Evidence" action={<small>Saved at capture time</small>}>
               {item.evidence.map((e) => (
                 <details key={e.evidence_id} className="snapshot">

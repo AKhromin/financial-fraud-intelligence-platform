@@ -4,7 +4,13 @@ import os
 import secrets
 from pathlib import Path
 
-PASSWORDS = ("POSTGRES_PASSWORD", "FFIP_DB_PASSWORD", "FFIP_API_PASSWORD", "FFIP_MLFLOW_PASSWORD")
+PASSWORDS = (
+    "POSTGRES_PASSWORD",
+    "FFIP_DB_PASSWORD",
+    "FFIP_API_PASSWORD",
+    "FFIP_MLFLOW_PASSWORD",
+    "FFIP_REPORT_PASSWORD",
+)
 
 
 def create_env(path: Path) -> None:

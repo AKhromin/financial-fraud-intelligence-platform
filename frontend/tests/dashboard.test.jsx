@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { renderToStaticMarkup as render } from "react-dom/server"
 import { Graph } from "../src/Accounts"
+import { Brief, CaseReport } from "../src/CaseReport"
 import { Evidence } from "../src/Evidence"
 import { pages, Payments } from "../src/Explorer"
 import { accountUrl, money, query } from "../src/ui"
@@ -103,4 +104,22 @@ test("the graph renders two hops, reciprocal arrows, cross-links and an isolated
   assert.equal(html.match(/role="button"/g).length, nodes.length)
   assert.doesNotMatch(html, /undefined|NaN/)
   assert.match(render(<Graph data={{ ...data, nodes: nodes.slice(0, 1), edges: [] }} />), /No earlier links/)
+})
+
+test("reports require a reviewer and distinguish highlights, counterevidence and gaps", () => {
+  const actions = render(<CaseReport item={{ alert_ids: [2, 5], case_id: 1, revision: 3 }} />)
+  assert.match(actions, /Human review required/)
+  assert.match(actions, /Alert #5/)
+  assert.doesNotMatch(actions, /<form/)
+  const fact = (id) => ({ evidence_id: id, source: "account_history", finding: "<example>", data: { step: 3 } })
+  const html = render(<Brief report={{
+    method: "agent", alert_id: 2, revision: 3, risk_assessment: "HIGH", snapshot_id: 1,
+    context: "replay", before_step: 4, highlights: ["EV-a", "EV-b", "EV-c"],
+    supporting_evidence: [fact("EV-a")], contradictory_evidence: [fact("EV-b")],
+    information_gaps: [fact("EV-c")],
+  }} />)
+  for (const label of ["Local AI", "EV-a", "EV-b", "EV-c", "before step 4", "Information gaps",
+                       "Terms lowering", "Download report JSON", "&lt;example&gt;"])
+    assert.ok(html.includes(label))
+  assert.doesNotMatch(html, /<example>|undefined|Save findings/)
 })

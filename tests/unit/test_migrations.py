@@ -39,7 +39,15 @@ def test_offline_sql_needs_no_credentials(monkeypatch: pytest.MonkeyPatch) -> No
     assert "CREATE TABLE audit.model_actions" in ddl
     for name in ("investigation_cases", "case_status_history", "case_alerts", "case_evidence"):
         assert f"CREATE TABLE fraud.{name}" in ddl
-    history = ddl.split("CREATE FUNCTION analytics.investigation_activity", 1)[1]
+    history, reporting = ddl.split("CREATE FUNCTION analytics.investigation_activity", 1)[1].split(
+        "CREATE FUNCTION fraud.report_party", 1
+    )
+    assert "CREATE FUNCTION fraud.report_input" in reporting
+    assert "SECURITY DEFINER SET search_path = pg_catalog, pg_temp" in reporting
+    assert (
+        "GRANT EXECUTE ON FUNCTION fraud.report_input(bigint, bigint) TO ffip_report" in reporting
+    )
+    assert "ml.transaction_labels" not in reporting and "staging." not in reporting
     assert history.count("SECURITY DEFINER SET search_path = pg_catalog, pg_temp") == 2
     assert "CREATE FUNCTION analytics.investigation_network" in history
     assert "ml.transaction_labels" not in history and "staging." not in history

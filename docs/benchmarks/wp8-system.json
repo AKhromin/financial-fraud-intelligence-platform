@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-15",
+  "command": "make wp8-agent",
+  "platform": "Local Docker Compose, Apple Silicon",
+  "database": "PostgreSQL 17",
+  "revision": "0007_reports",
+  "python": "3.12.16",
+  "python_tests": 183,
+  "pytest_seconds": 7.69,
+  "integration_tests": 27,
+  "frontend_tests": 6,
+  "coverage": {
+    "source": "fraud_platform",
+    "statements": 2754,
+    "missed": 508,
+    "percent": 81.55
+  },
+  "replay": {
+    "window": {
+      "start": 601,
+      "end": 601,
+      "model_version": "wp4-911786e1f4bda9dd",
+      "source": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+    },
+    "complete": true,
+    "rate_limit": 0.0,
+    "acknowledged": 865,
+    "new_predictions": 0,
+    "reused": 865,
+    "alerted_payments": 10,
+    "retries": 0,
+    "elapsed_seconds": 3.6676537519999783,
+    "payments_per_second": 235.84560007288417,
+    "request_ms": {
+      "median": 2.971458000047278,
+      "p95": 4.878208000036466
+    },
+    "new_model_ms": null
+  },
+  "restore_drills": [
+    {
+      "source": "WP7 data after upgrade",
+      "restored_profile_match": true,
+      "counts": {
+        "core.accounts": 9073900,
+        "core.transactions": 6362620,
+        "fraud.alerts": 10,
+        "fraud.case_evidence": 0,
+        "fraud.case_status_history": 0,
+        "fraud.investigation_cases": 0,
+        "ml.predictions": 865
+      },
+      "databases": {
+        "ffip": {
+          "bytes": 476800517,
+          "backup_seconds": 34.593,
+          "restore_seconds": 77.224
+        },
+        "ffip_mlflow": {
+          "bytes": 159492,
+          "backup_seconds": 0.217,
+          "restore_seconds": 0.284
+        }
+      }
+    },
+    {
+      "source": "isolated demonstration copy",
+      "restored_profile_match": true,
+      "counts": {
+        "core.accounts": 9073900,
+        "core.transactions": 6362620,
+        "fraud.alerts": 10,
+        "fraud.case_evidence": 13,
+        "fraud.case_status_history": 4,
+        "fraud.investigation_cases": 3,
+        "ml.predictions": 865
+      },
+      "databases": {
+        "ffip": {
+          "bytes": 476811005,
+          "backup_seconds": 36.1,
+          "restore_seconds": 92.032
+        },
+        "ffip_mlflow": {
+          "bytes": 159562,
+          "backup_seconds": 0.184,
+          "restore_seconds": 0.266
+        }
+      }
+    }
+  ]
+}

@@ -19,6 +19,7 @@ x-postgres: &database
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials with make env}
     FFIP_DB_PASSWORD: ${FFIP_DB_PASSWORD:?Generate local credentials with make env}
     FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
+    FFIP_REPORT_PASSWORD: ${FFIP_REPORT_PASSWORD:?Generate local credentials with make env}
   networks: [private]
   healthcheck:
     # TCP only comes up after the image has finished its init scripts.
@@ -113,13 +114,15 @@ services:
     image: *worker_image
     pull_policy: never
     depends_on: *ready
-    networks: [private, web]
+    networks: [private, web, inference]
     ports: ["127.0.0.1:${FFIP_API_PORT:-8000}:8000"]
     environment:
       <<: *model
       FFIP_RESEARCH_MODE: ${FFIP_RESEARCH_MODE:-0}
+      FFIP_AGENT: ${FFIP_AGENT:-off}
       FFIP_DB_HOST: postgres
       FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
+      FFIP_REPORT_PASSWORD: ${FFIP_REPORT_PASSWORD:?Generate local credentials with make env}
     volumes:
       - ./artifacts/wp5/model:/app/artifacts/wp5/model:ro
       - ./artifacts/wp6/releases:/app/artifacts/wp6/releases:ro
@@ -137,6 +140,33 @@ services:
       start_period: 20s
       retries: 5
     mem_limit: 1g
+
+  analyst-model:
+    profiles: ["agent"]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:d7bc6cb6d0c55b20fa7e61fc2dc1398190b89e8911b9cac146fe2aee7a9efcbe
+    networks: [inference]
+    volumes:
+      - ./artifacts/wp8/models/qwen.gguf:/models/qwen.gguf:ro
+    command: ["-m", "/models/qwen.gguf", "--alias", "ffip-qwen", "--host", "0.0.0.0",
+              "--port", "8080", "-c", "4096", "-np", "1", "-t", "4", "--no-webui"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+      start_period: 30s
+    mem_limit: 3g
+
+  evaluate:
+    profiles: ["jobs"]
+    image: *worker_image
+    pull_policy: never
+    networks: [inference]
+    volumes:
+      - ./docs/benchmarks:/app/docs/benchmarks:ro
+      - ./artifacts/wp8/evaluation:/app/artifacts/wp8/evaluation
+    entrypoint: ["python", "-m", "fraud_platform.reports.evaluate"]
+    command: []
 
   frontend:
     profiles: ["jobs"]
@@ -238,8 +268,11 @@ services:
       FFIP_DB_HOST: testdb
       FFIP_INTEGRATION: "1"
       FFIP_API_PASSWORD: ${FFIP_API_PASSWORD:?Generate local credentials with make env}
+      FFIP_REPORT_PASSWORD: ${FFIP_REPORT_PASSWORD:?Generate local credentials with make env}
 
 networks:
+  inference:
+    internal: true
   web:
   tracking:
   private:
