@@ -35,6 +35,7 @@ from fraud_platform.api.scoring import DEFAULT_VERSION, Model, ModelError
 from fraud_platform.config import database_url
 from fraud_platform.investigations import dashboard, routes
 from fraud_platform.lifecycle.validation import load_release
+from fraud_platform.reports import agent, draft, evidence
 
 logger = logging.getLogger("uvicorn.error")
 type ItemID = Annotated[int, PathParam(ge=1, le=2**63 - 1)]
@@ -43,9 +44,9 @@ type Search = Annotated[str | None, Query(min_length=1, max_length=128, pattern=
 type Cursor = Annotated[int, Query(ge=0, le=2**63 - 1)]
 
 
-def pool() -> Engine:
+def pool(*, report: bool = False) -> Engine:
     return create_engine(
-        database_url(api=True),
+        database_url(api=not report, report=report),
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
@@ -59,14 +60,22 @@ def error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
 
 
-def create_app(engine: Engine | None = None, model: Model | None = None) -> FastAPI:
+def create_app(
+    engine: Engine | None = None, model: Model | None = None, report_engine: Engine | None = None
+) -> FastAPI:
+    owns_reports = report_engine is None
     owned = engine is None
     operations = Operations()
     release: dict[str, Any] | None = None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        nonlocal model, engine, release
+        nonlocal model, engine, release, report_engine
+        if report_engine is None:
+            try:
+                report_engine = pool(report=True)
+            except ValueError:
+                logger.error('{"event":"report_configuration_invalid"}')
         if engine is None:
             try:
                 engine = pool()
@@ -94,6 +103,9 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
         try:
             yield
         finally:
+            if owns_reports and report_engine is not None:
+                report_engine.dispose()
+                report_engine = None
             if owned and engine is not None:
                 engine.dispose()
                 engine = None
@@ -176,6 +188,22 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
     async def model_error(_: Request, exc: ModelError) -> JSONResponse:
         return error(503, "model_unavailable", str(exc))
 
+    @app.exception_handler(agent.Unavailable)
+    async def unavailable(_: Request, exc: agent.Unavailable) -> JSONResponse:
+        return error(503, "agent_unavailable", str(exc))
+
+    @app.post("/api/v1/cases/{case_id}/analyse", tags=["Investigations"])
+    def analyse(case_id: ItemID, scope: draft.Request) -> draft.Report:
+        """Draft a report for one linked alert. No decision or case edit is made."""
+        if report_engine is None:
+            raise SQLAlchemyError("Missing reporting configuration")
+        if scope.method == "agent" and os.getenv("FFIP_AGENT") != "1":
+            raise agent.Unavailable(
+                "Local AI is off. Use the deterministic report or start WP8 AI."
+            )
+        data = evidence.retrieve(report_engine, case_id, scope.alert_id, scope.revision)
+        return draft.generate(data, scope.method)
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -193,7 +221,16 @@ def create_app(engine: Engine | None = None, model: Model | None = None) -> Fast
                 repository.rules(db)
             except ValueError as exc:
                 raise ModelError("Rule configuration unavailable") from exc
-        return {"status": "ready", "model_version": version}
+        if report_engine is None and owned:
+            raise SQLAlchemyError("Missing reporting configuration")
+        if report_engine is not None:
+            with report_engine.connect() as reader:
+                reader.execute(text("SELECT 1 FROM fraud.report_input(0, 0)"))
+        return {
+            "status": "ready",
+            "model_version": version,
+            "reports": "agent" if os.getenv("FFIP_AGENT") == "1" else "deterministic",
+        }
 
     @app.get("/api/v1/models/current")
     def policy() -> dict[str, Any]:

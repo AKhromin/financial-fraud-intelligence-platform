@@ -7,8 +7,14 @@
 .PHONY: wp5 api replay check-replay
 .PHONY: wp6 tracking register train-register approve promote rollback serve monitor
 .PHONY: wp7 dashboard frontend check-dashboard
+.PHONY: wp8 wp8-agent evaluate evaluate-agent agent-model check-backup
 
 help:
+	@echo "make wp8      Verify the stack and deterministic reports, then serve investigations"
+	@echo "make wp8-agent  Also run local Qwen ranking and compare both methods (1.12 GB model)"
+	@echo "make evaluate   Evaluate frozen reports without the PaySim database"
+	@echo "make evaluate-agent  Compare both methods with the local model"
+	@echo "make check-backup  Dump PostgreSQL and verify an isolated restore"
 	@echo "make wp7      Check the replay and start the analyst dashboard"
 	@echo "make dashboard  Start the API and dashboard without replaying payments"
 	@echo "make frontend   Rebuild the dashboard for an already running API"
@@ -89,7 +95,7 @@ logs:
 	docker compose logs --tail 80 postgres
 
 down:
-	docker compose --profile jobs down
+	docker compose --profile jobs --profile agent down
 
 PAYSIM = uv run --locked --no-editable python -m fraud_platform.ingestion
 PSQL_BATCH = docker compose exec -T postgres sh -c 'PGPASSWORD="$$FFIP_DB_PASSWORD" exec psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U ffip_owner -d ffip'
@@ -241,3 +247,28 @@ check-dashboard:
 wp7: wp5
 	@$(MAKE) frontend
 	@$(MAKE) check-dashboard
+
+# The reviewed examples never enter the operational database.
+agent-model: env
+	python3 scripts/agent_model.py
+	docker compose up --detach --wait analyst-model
+
+define evaluate_reports
+	mkdir -p artifacts/wp8/evaluation
+	$(AS_CALLER) --no-deps evaluate $(if $(filter 1,$(FFIP_AGENT)),--agent)
+endef
+
+evaluate: build
+	$(evaluate_reports)
+
+evaluate-agent: agent-model
+	@$(MAKE) evaluate FFIP_AGENT=1
+
+wp8: wp7
+	$(evaluate_reports)
+
+wp8-agent: agent-model
+	@$(MAKE) wp8 FFIP_AGENT=1
+
+check-backup: migrate
+	python3 scripts/recovery.py

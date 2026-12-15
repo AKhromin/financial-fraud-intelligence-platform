@@ -1,0 +1,246 @@
+{
+  "created_at": "2026-12-15T13:44:58.980188+00:00",
+  "fixture_sha256": "f5df719bc8f613d9ce749b4b01ca0630a7e1f5c085e70a0d05a4fcc5d2eed36d",
+  "scope": "Four frozen synthetic evidence bundles. Generation and validation only.",
+  "cost_basis": "Local inference. Excludes hardware, energy and reviewer time.",
+  "results": [
+    {
+      "method": "deterministic",
+      "attempts": 4,
+      "valid_reports": 4,
+      "grounded_summaries": 4,
+      "correct_scope": 4,
+      "required": 37,
+      "findings": 37,
+      "grounded": 37,
+      "unsupported_or_duplicate": 0,
+      "factual_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "completeness": 1.0,
+      "priority_matches": 7,
+      "priority_recall_at_3": 0.5833333333333334,
+      "median_ms": 0.48695,
+      "max_ms": 0.8269,
+      "external_api_cost_usd_per_case": 0,
+      "cases": [
+        {
+          "case": "A",
+          "required": 7,
+          "priorities": [
+            "rules",
+            "sender",
+            "recipient"
+          ],
+          "ms": 0.8269,
+          "findings": 7,
+          "correct_text": 7,
+          "correct_citations": 7,
+          "grounded": 7,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "rules",
+            "positive",
+            "sender"
+          ],
+          "hits": 2,
+          "usage": null
+        },
+        {
+          "case": "B",
+          "required": 11,
+          "priorities": [
+            "rules",
+            "sender_network",
+            "related"
+          ],
+          "ms": 0.7102,
+          "findings": 11,
+          "correct_text": 11,
+          "correct_citations": 11,
+          "grounded": 11,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "rules",
+            "related",
+            "positive"
+          ],
+          "hits": 2,
+          "usage": null
+        },
+        {
+          "case": "C",
+          "required": 12,
+          "priorities": [
+            "recipient",
+            "recipient_network",
+            "negative"
+          ],
+          "ms": 0.2637,
+          "findings": 12,
+          "correct_text": 12,
+          "correct_citations": 12,
+          "grounded": 12,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "positive",
+            "negative",
+            "sender"
+          ],
+          "hits": 1,
+          "usage": null
+        },
+        {
+          "case": "D",
+          "required": 7,
+          "priorities": [
+            "missing_terms",
+            "sender",
+            "recipient"
+          ],
+          "ms": 0.0755,
+          "findings": 7,
+          "correct_text": 7,
+          "correct_citations": 7,
+          "grounded": 7,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "rules",
+            "missing_terms",
+            "sender"
+          ],
+          "hits": 2,
+          "usage": null
+        }
+      ]
+    },
+    {
+      "method": "agent",
+      "attempts": 4,
+      "valid_reports": 4,
+      "grounded_summaries": 4,
+      "correct_scope": 4,
+      "required": 37,
+      "findings": 37,
+      "grounded": 37,
+      "unsupported_or_duplicate": 0,
+      "factual_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "completeness": 1.0,
+      "priority_matches": 9,
+      "priority_recall_at_3": 0.75,
+      "median_ms": 436.2258,
+      "max_ms": 667.7588,
+      "external_api_cost_usd_per_case": 0,
+      "cases": [
+        {
+          "case": "A",
+          "required": 7,
+          "priorities": [
+            "rules",
+            "sender",
+            "recipient"
+          ],
+          "ms": 667.7588,
+          "findings": 7,
+          "correct_text": 7,
+          "correct_citations": 7,
+          "grounded": 7,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "recipient",
+            "rules",
+            "sender"
+          ],
+          "hits": 3,
+          "usage": {
+            "prompt_tokens": 146,
+            "completion_tokens": 27
+          }
+        },
+        {
+          "case": "B",
+          "required": 11,
+          "priorities": [
+            "rules",
+            "sender_network",
+            "related"
+          ],
+          "ms": 434.6184,
+          "findings": 11,
+          "correct_text": 11,
+          "correct_citations": 11,
+          "grounded": 11,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "recipient_network",
+            "sender_network",
+            "rules"
+          ],
+          "hits": 2,
+          "usage": {
+            "prompt_tokens": 266,
+            "completion_tokens": 25
+          }
+        },
+        {
+          "case": "C",
+          "required": 12,
+          "priorities": [
+            "recipient",
+            "recipient_network",
+            "negative"
+          ],
+          "ms": 381.1589,
+          "findings": 12,
+          "correct_text": 12,
+          "correct_citations": 12,
+          "grounded": 12,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "recipient_network",
+            "sender_network",
+            "recipient"
+          ],
+          "hits": 2,
+          "usage": {
+            "prompt_tokens": 219,
+            "completion_tokens": 25
+          }
+        },
+        {
+          "case": "D",
+          "required": 7,
+          "priorities": [
+            "missing_terms",
+            "sender",
+            "recipient"
+          ],
+          "ms": 437.8332,
+          "findings": 7,
+          "correct_text": 7,
+          "correct_citations": 7,
+          "grounded": 7,
+          "summary_grounded": true,
+          "scope_correct": true,
+          "selected": [
+            "missing_terms",
+            "recipient",
+            "rules"
+          ],
+          "hits": 2,
+          "usage": {
+            "prompt_tokens": 138,
+            "completion_tokens": 28
+          }
+        }
+      ]
+    }
+  ]
+}

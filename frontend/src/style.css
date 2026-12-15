@@ -986,3 +986,57 @@ td small {
     font-size: 12px;
   }
 }
+
+.review-required {
+  background: #fff3d9;
+  color: #815313;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 14px;
+}
+.report-actions {
+  margin: 10px 0;
+}
+.brief {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.brief > small {
+  margin: 6px 0 14px;
+}
+.priorities {
+  padding: 0 15px;
+  background: #f1f9f7;
+  border-left: 3px solid #25857f;
+  border-radius: 6px;
+}
+.citation {
+  padding: 10px 0;
+  font-size: 13px;
+}
+.citation + .citation {
+  border-top: 1px solid #dbe8e6;
+}
+.citation summary {
+  font-weight: 500;
+}
+.citation small {
+  margin: 4px 0 0 14px;
+  color: var(--teal);
+}
+.citation pre {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 260px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.all-findings {
+  margin: 16px 0;
+}

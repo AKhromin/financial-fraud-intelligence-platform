@@ -15,8 +15,9 @@ def test_env_is_private_and_setup_is_repeatable(tmp_path: Path) -> None:
         "POSTGRES_PASSWORD",
         "FFIP_API_PASSWORD",
         "FFIP_MLFLOW_PASSWORD",
+        "FFIP_REPORT_PASSWORD",
     }
-    assert len(set(fields.values())) == 4
+    assert len(set(fields.values())) == 5
     assert all(len(value) == 64 for value in fields.values())
     assert stat.S_IMODE(env.stat().st_mode) == 0o600
 

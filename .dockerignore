@@ -17,3 +17,6 @@
 **/__pycache__/
 **/*.py[cod]
 **/.env*
+!docs/
+!docs/benchmarks/
+!docs/benchmarks/wp8-cases.json

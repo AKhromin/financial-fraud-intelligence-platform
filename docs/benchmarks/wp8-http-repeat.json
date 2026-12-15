@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-12-15T13:43:41.775056+00:00",
+  "scope": "One case via the dashboard proxy. One request per linked alert and method.",
+  "alerts": 10,
+  "findings_per_method": 92,
+  "case_unchanged": true,
+  "timing_ms": {
+    "deterministic": {
+      "samples": [
+        18.512,
+        17.444,
+        16.545,
+        14.247,
+        14.164,
+        15.297,
+        13.837,
+        15.055,
+        13.393,
+        16.576
+      ],
+      "median": 15.176,
+      "max": 18.512
+    },
+    "agent": {
+      "samples": [
+        974.023,
+        362.51,
+        776.711,
+        347.585,
+        768.479,
+        383.638,
+        731.548,
+        350.158,
+        749.09,
+        367.406
+      ],
+      "median": 557.593,
+      "max": 974.023
+    }
+  }
+}

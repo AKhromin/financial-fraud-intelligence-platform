@@ -1,0 +1,443 @@
+{
+  "scope": "Invented, frozen tool results. Synthetic model identifiers, scores and attributions.",
+  "review": "Project owner reviewed the four scenario descriptions and their three priorities on 2026-12-15. Exact text and data checks are engineering references.",
+  "cases": [
+    {
+      "id": "A",
+      "scenario": "First transfer, both parties previously unseen",
+      "priorities": [
+        "rules",
+        "sender",
+        "recipient"
+      ],
+      "input": {
+        "case_id": 1,
+        "revision": 1,
+        "evidence_id": 101,
+        "payment": {
+          "alert_id": 1,
+          "prediction_id": 1,
+          "external_transaction_id": "demo-A",
+          "step": 10,
+          "scoring_context": "api",
+          "origin_account_id": "C11",
+          "destination_account_id": "C12",
+          "transaction_type": "TRANSFER",
+          "amount": "42.00",
+          "model_version": "wp4-0000000000000000",
+          "risk_level": "HIGH",
+          "fraud_probability": 0.72,
+          "threshold": 0.4,
+          "terms": [
+            {
+              "feature": "amount_to_balance_ratio",
+              "contribution": 2.5,
+              "value": 1.0
+            }
+          ],
+          "rule_hits": [
+            {
+              "rule_id": "NEW_COUNTERPARTY",
+              "version": 1,
+              "evidence": {
+                "feature": "is_new_recipient",
+                "observed": true,
+                "minimum": 1
+              }
+            }
+          ]
+        },
+        "sender": {
+          "account_id": "C11",
+          "before_step": 10,
+          "payments": 0,
+          "sent": 0,
+          "received": 0,
+          "amount_sent": "0",
+          "amount_received": "0",
+          "latest": null,
+          "edges": []
+        },
+        "recipient": {
+          "account_id": "C12",
+          "before_step": 10,
+          "payments": 0,
+          "sent": 0,
+          "received": 0,
+          "amount_sent": "0",
+          "amount_received": "0",
+          "latest": null,
+          "edges": []
+        },
+        "related": []
+      },
+      "reference": {
+        "payment": "demo-A · TRANSFER of 42.00 units from C11 to C12 at step 10.",
+        "score": "wp4-0000000000000000 assigned HIGH risk with calibrated probability 0.720000.",
+        "positive": "amount_to_balance_ratio contributed +2.5 to the raw model margin.",
+        "rules": "Triggered NEW_COUNTERPARTY v1 (is_new_recipient = True, minimum 1).",
+        "sender": "No sender history before step 10.",
+        "recipient": "No recipient history before step 10.",
+        "related": "No earlier alerts shared a party in this scoring context."
+      }
+    },
+    {
+      "id": "B",
+      "scenario": "A burst of transfers, a two-way link and previous alerts",
+      "priorities": [
+        "rules",
+        "sender_network",
+        "related"
+      ],
+      "input": {
+        "case_id": 2,
+        "revision": 1,
+        "evidence_id": 102,
+        "payment": {
+          "alert_id": 2,
+          "prediction_id": 2,
+          "external_transaction_id": "demo-B",
+          "step": 10,
+          "scoring_context": "api",
+          "origin_account_id": "C21",
+          "destination_account_id": "C22",
+          "transaction_type": "TRANSFER",
+          "amount": "42.00",
+          "model_version": "wp4-0000000000000000",
+          "risk_level": "HIGH",
+          "fraud_probability": 0.72,
+          "threshold": 0.4,
+          "terms": [
+            {
+              "feature": "amount_to_balance_ratio",
+              "contribution": 2.5,
+              "value": 1.0
+            }
+          ],
+          "rule_hits": [
+            {
+              "rule_id": "HIGH_FREQUENCY",
+              "version": 1,
+              "evidence": {
+                "feature": "outgoing_count_1h",
+                "observed": 3,
+                "minimum": 3
+              }
+            }
+          ]
+        },
+        "sender": {
+          "account_id": "C21",
+          "before_step": 10,
+          "payments": 4,
+          "sent": 3,
+          "received": 1,
+          "amount_sent": "30.00",
+          "amount_received": "6.00",
+          "latest": {
+            "external_transaction_id": "burst-1",
+            "origin_account_id": "C21",
+            "destination_account_id": "C22",
+            "amount": "10.00",
+            "step": 9,
+            "source": "api"
+          },
+          "edges": [
+            {
+              "origin_account_id": "C21",
+              "destination_account_id": "C22",
+              "payments": 3,
+              "total_amount": "30.00",
+              "first_step": 9,
+              "last_step": 9
+            },
+            {
+              "origin_account_id": "C22",
+              "destination_account_id": "C21",
+              "payments": 1,
+              "total_amount": "6.00",
+              "first_step": 8,
+              "last_step": 8
+            }
+          ]
+        },
+        "recipient": {
+          "account_id": "C22",
+          "before_step": 10,
+          "payments": 4,
+          "sent": 1,
+          "received": 3,
+          "amount_sent": "6.00",
+          "amount_received": "30.00",
+          "latest": {
+            "external_transaction_id": "burst-1",
+            "origin_account_id": "C21",
+            "destination_account_id": "C22",
+            "amount": "10.00",
+            "step": 9,
+            "source": "api"
+          },
+          "edges": [
+            {
+              "origin_account_id": "C21",
+              "destination_account_id": "C22",
+              "payments": 3,
+              "total_amount": "30.00",
+              "first_step": 9,
+              "last_step": 9
+            },
+            {
+              "origin_account_id": "C22",
+              "destination_account_id": "C21",
+              "payments": 1,
+              "total_amount": "6.00",
+              "first_step": 8,
+              "last_step": 8
+            }
+          ]
+        },
+        "related": [
+          {
+            "alert_id": 12,
+            "step": 9,
+            "external_transaction_id": "burst-2"
+          },
+          {
+            "alert_id": 11,
+            "step": 8,
+            "external_transaction_id": "return"
+          }
+        ]
+      },
+      "reference": {
+        "payment": "demo-B · TRANSFER of 42.00 units from C21 to C22 at step 10.",
+        "score": "wp4-0000000000000000 assigned HIGH risk with calibrated probability 0.720000.",
+        "positive": "amount_to_balance_ratio contributed +2.5 to the raw model margin.",
+        "rules": "Triggered HIGH_FREQUENCY v1 (outgoing_count_1h = 3, minimum 3).",
+        "sender": "Sender had 4 earlier payments. Sent 30.00 and received 6.00 units.",
+        "recipient": "Recipient had 4 earlier payments. Sent 6.00 and received 30.00 units.",
+        "sender_latest": "One payment in the sender’s latest active hour was burst-1 for 10.00 units at step 9.",
+        "recipient_latest": "One payment in the recipient’s latest active hour was burst-1 for 10.00 units at step 9.",
+        "sender_network": "Sender network includes 1 incoming, 1 outgoing and 1 two-way connection within two hops and four neighbours per expansion.",
+        "recipient_network": "Recipient network includes 1 incoming, 1 outgoing and 1 two-way connection within two hops and four neighbours per expansion.",
+        "related": "Earlier alerts sharing a party (up to five) include #12 at step 9, #11 at step 8."
+      }
+    },
+    {
+      "id": "C",
+      "scenario": "Established recipient, multiple senders and a negative model contribution",
+      "priorities": [
+        "recipient",
+        "recipient_network",
+        "negative"
+      ],
+      "input": {
+        "case_id": 3,
+        "revision": 1,
+        "evidence_id": 103,
+        "payment": {
+          "alert_id": 3,
+          "prediction_id": 3,
+          "external_transaction_id": "demo-C",
+          "step": 10,
+          "scoring_context": "api",
+          "origin_account_id": "C31",
+          "destination_account_id": "C32",
+          "transaction_type": "TRANSFER",
+          "amount": "42.00",
+          "model_version": "wp4-0000000000000000",
+          "risk_level": "HIGH",
+          "fraud_probability": 0.72,
+          "threshold": 0.4,
+          "terms": [
+            {
+              "feature": "amount_to_balance_ratio",
+              "contribution": 2.5,
+              "value": 1.0
+            },
+            {
+              "feature": "amount",
+              "contribution": -1.25,
+              "value": 42
+            }
+          ],
+          "rule_hits": []
+        },
+        "sender": {
+          "account_id": "C31",
+          "before_step": 10,
+          "payments": 1,
+          "sent": 1,
+          "received": 0,
+          "amount_sent": "5.00",
+          "amount_received": "0",
+          "latest": {
+            "external_transaction_id": "prior",
+            "origin_account_id": "C31",
+            "destination_account_id": "C32",
+            "amount": "5.00",
+            "step": 7,
+            "source": "api"
+          },
+          "edges": [
+            {
+              "origin_account_id": "C31",
+              "destination_account_id": "C32",
+              "payments": 1,
+              "total_amount": "5.00",
+              "first_step": 7,
+              "last_step": 7
+            },
+            {
+              "origin_account_id": "C33",
+              "destination_account_id": "C32",
+              "payments": 2,
+              "total_amount": "45.00",
+              "first_step": 8,
+              "last_step": 9
+            },
+            {
+              "origin_account_id": "C34",
+              "destination_account_id": "C32",
+              "payments": 1,
+              "total_amount": "10.00",
+              "first_step": 6,
+              "last_step": 6
+            }
+          ]
+        },
+        "recipient": {
+          "account_id": "C32",
+          "before_step": 10,
+          "payments": 4,
+          "sent": 0,
+          "received": 4,
+          "amount_sent": "0",
+          "amount_received": "60.00",
+          "latest": {
+            "external_transaction_id": "recent",
+            "origin_account_id": "C33",
+            "destination_account_id": "C32",
+            "amount": "25.00",
+            "step": 9,
+            "source": "api"
+          },
+          "edges": [
+            {
+              "origin_account_id": "C31",
+              "destination_account_id": "C32",
+              "payments": 1,
+              "total_amount": "5.00",
+              "first_step": 7,
+              "last_step": 7
+            },
+            {
+              "origin_account_id": "C33",
+              "destination_account_id": "C32",
+              "payments": 2,
+              "total_amount": "45.00",
+              "first_step": 8,
+              "last_step": 9
+            },
+            {
+              "origin_account_id": "C34",
+              "destination_account_id": "C32",
+              "payments": 1,
+              "total_amount": "10.00",
+              "first_step": 6,
+              "last_step": 6
+            }
+          ]
+        },
+        "related": []
+      },
+      "reference": {
+        "payment": "demo-C · TRANSFER of 42.00 units from C31 to C32 at step 10.",
+        "score": "wp4-0000000000000000 assigned HIGH risk with calibrated probability 0.720000.",
+        "positive": "amount_to_balance_ratio contributed +2.5 to the raw model margin.",
+        "negative": "amount contributed -1.25 to the raw model margin.",
+        "rules": "No rule hits were recorded.",
+        "related": "No earlier alerts shared a party in this scoring context.",
+        "sender": "Sender had 1 earlier payment. Sent 5.00 and received 0 units.",
+        "recipient": "Recipient had 4 earlier payments. Sent 0 and received 60.00 units.",
+        "sender_latest": "One payment in the sender’s latest active hour was prior for 5.00 units at step 7.",
+        "recipient_latest": "One payment in the recipient’s latest active hour was recent for 25.00 units at step 9.",
+        "sender_network": "Sender network includes 0 incoming, 1 outgoing and 0 two-way connections within two hops and four neighbours per expansion.",
+        "recipient_network": "Recipient network includes 3 incoming, 0 outgoing and 0 two-way connections within two hops and four neighbours per expansion."
+      }
+    },
+    {
+      "id": "D",
+      "scenario": "Transfer without explanation terms or prior activity",
+      "priorities": [
+        "missing_terms",
+        "sender",
+        "recipient"
+      ],
+      "input": {
+        "case_id": 4,
+        "revision": 1,
+        "evidence_id": 104,
+        "payment": {
+          "alert_id": 4,
+          "prediction_id": 4,
+          "external_transaction_id": "demo-D",
+          "step": 10,
+          "scoring_context": "api",
+          "origin_account_id": "C41",
+          "destination_account_id": "C42",
+          "transaction_type": "TRANSFER",
+          "amount": "42.00",
+          "model_version": "wp4-0000000000000000",
+          "risk_level": "HIGH",
+          "fraud_probability": 0.72,
+          "threshold": 0.4,
+          "terms": null,
+          "rule_hits": [
+            {
+              "rule_id": "NEW_COUNTERPARTY",
+              "version": 1,
+              "evidence": {
+                "feature": "is_new_recipient",
+                "observed": true,
+                "minimum": 1
+              }
+            }
+          ]
+        },
+        "sender": {
+          "account_id": "C41",
+          "before_step": 10,
+          "payments": 0,
+          "sent": 0,
+          "received": 0,
+          "amount_sent": "0",
+          "amount_received": "0",
+          "latest": null,
+          "edges": []
+        },
+        "recipient": {
+          "account_id": "C42",
+          "before_step": 10,
+          "payments": 0,
+          "sent": 0,
+          "received": 0,
+          "amount_sent": "0",
+          "amount_received": "0",
+          "latest": null,
+          "edges": []
+        },
+        "related": []
+      },
+      "reference": {
+        "payment": "demo-D · TRANSFER of 42.00 units from C41 to C42 at step 10.",
+        "score": "wp4-0000000000000000 assigned HIGH risk with calibrated probability 0.720000.",
+        "missing_terms": "No model contributions were captured.",
+        "rules": "Triggered NEW_COUNTERPARTY v1 (is_new_recipient = True, minimum 1).",
+        "sender": "No sender history before step 10.",
+        "recipient": "No recipient history before step 10.",
+        "related": "No earlier alerts shared a party in this scoring context."
+      }
+    }
+  ]
+}

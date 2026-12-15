@@ -4,7 +4,7 @@
 
 With Docker Desktop running and the WP6 project already on disk, run `make wp7` from the repository root. Then open [FFIP](http://127.0.0.1:3000). The first build downloads the Node and Nginx images and installs the packages pinned in [package-lock.json](../frontend/package-lock.json). No host Node installation is needed.
 
-The command runs the WP5 verification, migrates to `0006_investigations`, starts FastAPI and replays the 865 step-601 payments. Existing predictions for the same policy are reused. It then builds and tests the dashboard, starts it and makes read-only requests through the proxy. It leaves existing reviews and cases intact. It never trains, registers, promotes or rolls back a policy. As in WP5, an approved deployment takes precedence over the research model. The replay pin must match the deployed policy for verification.
+The command runs the WP5 verification, migrates to the current head (including `0006_investigations`), starts FastAPI and replays the 865 step-601 payments. Existing predictions for the same policy are reused. It then builds and tests the dashboard, starts it and makes read-only requests through the proxy. It leaves existing reviews and cases intact. It never trains, registers, promotes or rolls back a policy. As in WP5, an approved deployment takes precedence over the research model. The replay pin must match the deployed policy for verification.
 
 | Command | Use |
 | --- | --- |
@@ -24,6 +24,8 @@ If port 3000 is busy, use `FFIP_DASHBOARD_PORT=3001 make wp7` and open [port 300
 5. **Investigations** shows cases, linked alerts and a timeline. Add findings, link additional numeric alert IDs or capture another account. To close, choose **Suspicious**, **False positive** or **Inconclusive** and record the rationale. Reopening clears the current outcome and preserves the previous decision in history. Alert status and case status are independent because one alert can participate in multiple cases.
 6. **Models & health** shows the loaded policy, experiment linkage, available delayed performance, calibration, drift and recent service statistics. The API selects the highest simulated clock among WP6 reports matching the model, run and registry version, using modification time to break ties. Without a matching report the page indicates this. Live request statistics reset when the API restarts.
 
+For the cited draft and optional AI ranking, open the [WP8 report guide](reports.md).
+
 Reviewer names are self-reported. An outcome is an analyst judgement. It never updates the simulator labels, changes the model or blocks a payment. Use only synthetic data and keep the service local.
 
 ## API and history semantics
@@ -39,6 +41,7 @@ The [interactive documentation](http://127.0.0.1:8000/docs) includes the request
 | `GET /accounts/{id}/activity` | Newest completed steps first. Use `limit` and the returned `next_offset` as `offset`. |
 | `GET /accounts/{id}/network` | A directed subgraph, with `hops` of 1–2 and `fanout` of 1–6. Defaults are 2 and 4. |
 | `GET /cases` | Newest IDs first. Optional `status` and `alert_id` filters. |
+| `POST /cases/{id}/analyse` | [WP8 read-only report](reports.md#api-contract) for one linked alert at the current revision. |
 | `POST /cases`, `GET /cases/{id}`, `PATCH /cases/{id}` | Open, read or revise a case. Case details include the complete history and evidence. |
 
 Transaction and alert lists preserve the original `sort=id` ascending order by default. Use `recent` for descending IDs, `risk` for highest probability or `amount` for largest payment. Equal values use descending ID. Send `next_cursor` as `after` with the same filters and order. The cursor identifies an immutable sort value even after an alert changes status. Case lists also use ID cursors. List limits are 1–100.

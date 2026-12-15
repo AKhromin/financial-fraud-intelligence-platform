@@ -59,6 +59,11 @@ jobs:
           make check-dashboard
           curl -fsS http://127.0.0.1:3000/api/v1/models/current | \
             jq -e '.monitoring.labelled == 2 and .monitoring.pending == 2'
+      - name: Check read-only investigation reports and the frozen examples
+        run: |
+          FFIP_CI_FIXTURE=1 python3 tests/report_smoke.py
+          make evaluate
+          python3 scripts/recovery.py
       - name: Remove only the CI project and its temporary volume
         if: always()
         run: docker compose --profile jobs down --volumes --remove-orphans
